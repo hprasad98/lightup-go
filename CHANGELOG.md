@@ -16,6 +16,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `Monitor` has new `Metadata.UUID` and `Status` fields.
 - `ProfilerClient.GetTableUUIDFromName` asks the server for the table with `?table_names=` and `&schema_names=` instead of listing every table.
 
+### Removed
+
+- Unused `util` package (`LightupError`, `CliPrinter`, `FileLoader`, `CheckStatusCode`, `CheckResponse`, `IsRetryableError`). Nothing in the library used it. Copy the code from `v0.1.0` if you relied on it. This also drops the `gopkg.in/yaml.v3` dependency.
+
 ### Added
 
 - Route tests for every client method: HTTP method, path, query, body, force header and response decoding.
