@@ -13,6 +13,7 @@ Module: `github.com/hprasad98/lightup-go`. Minimum Go: the `go` line in [go.mod]
 | Path | What lives there |
 |---|---|
 | `lightup.go`, `errors.go` | package `lightup`: `NewClient` and functional options |
+| `SECURITY.md` | how to report a vulnerability |
 | `client/` | one file per API service; `base.go` handles auth, retries and requests |
 | `util/` | shared helpers |
 | `examples/<name>/main.go` | runnable examples, one per folder |
@@ -30,6 +31,7 @@ Full rationale: [docs/decisions/0007-repository-layout.md](docs/decisions/0007-r
 | Test | `go test ./...` |
 | Lint and format | `golangci-lint run` and `golangci-lint fmt` |
 | All hooks | `pre-commit run --all-files` |
+| Vulnerability check | `make vuln` (govulncheck) |
 | Tidy modules | `go mod tidy` |
 
 Run tests and lint before saying a change is done. Report failures with their output.
@@ -47,6 +49,9 @@ Run tests and lint before saying a change is done. Report failures with their ou
 - Never commit tokens, credential files (`lightup-api-credential.json`, `.env`), real hostnames, workspace or source IDs, or customer names. Examples read them from environment variables; document new ones in [.env.example](.env.example) with placeholder values.
 - Use `app.example.com`, `REDACTED_TOKEN` and zero UUIDs in examples and tests.
 - gitleaks runs on every commit. If it flags something, remove the secret; do not add an allowlist entry without asking.
+- govulncheck runs in CI and weekly. If it reports a vulnerability that the code calls, fix or update the dependency before other work.
+- Security reports go through GitHub private vulnerability reporting ([SECURITY.md](SECURITY.md)); never discuss an unfixed issue in a public issue or pull request.
+- `main` is protected: changes go through a pull request with green CI. See [0013](docs/decisions/0013-security-baseline.md).
 
 ## Tooling versions to keep in step
 

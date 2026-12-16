@@ -155,9 +155,9 @@ lightup-go/
 │   ├── reference/            # API reference
 │   ├── decisions/            # why the project is set up this way
 │   └── archive/              # old reports, not maintained
-├── .github/                  # CI workflow, Dependabot, CODEOWNERS, PR template
+├── .github/                  # CI and security workflows, Dependabot, CODEOWNERS, PR template
 ├── AGENTS.md, CLAUDE.md      # instructions for AI coding agents
-├── CONTRIBUTING.md, CHANGELOG.md
+├── CONTRIBUTING.md, CHANGELOG.md, SECURITY.md
 └── LICENSE, NOTICE
 ```
 
@@ -207,6 +207,7 @@ make test           # run tests (no credentials needed)
 make lint           # golangci-lint v2
 make fmt            # format code
 make pre-commit     # run every pre-commit hook on all files
+make vuln           # check for known vulnerabilities (govulncheck)
 make test-coverage  # coverage report
 ```
 

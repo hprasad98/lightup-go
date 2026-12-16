@@ -22,9 +22,9 @@ lightup-go/
 │   ├── reference/            # API reference (go doc output)
 │   ├── decisions/            # decision records (this folder)
 │   └── archive/              # old reports, kept for history, not maintained
-├── .github/                  # CI workflow, CODEOWNERS, PR template
+├── .github/                  # CI and security workflows, Dependabot, CODEOWNERS, PR template
 ├── AGENTS.md, CLAUDE.md      # instructions for AI coding agents
-└── README.md, CONTRIBUTING.md, CHANGELOG.md, LICENSE, NOTICE
+└── README.md, CONTRIBUTING.md, CHANGELOG.md, SECURITY.md, LICENSE, NOTICE
 ```
 
 - Go packages stay where they are. Moving them (for example into `internal/` or `pkg/`) would change public import paths.
