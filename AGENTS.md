@@ -16,7 +16,6 @@ Module: `github.com/hprasad98/lightup-go`. Minimum Go: the `go` line in [go.mod]
 | `SECURITY.md` | how to report a vulnerability |
 | `client/` | one file per API service; `base.go` handles auth, retries and requests; `doc.go` is the package overview; `<service>_routes_test.go` checks every request |
 | `example_test.go`, `client/example_test.go` | runnable `Example` functions shown on pkg.go.dev |
-| `util/` | shared helpers |
 | `examples/<name>/main.go` | runnable examples, one per folder |
 | `docs/guides/`, `docs/reference/` | user docs |
 | `docs/decisions/` | decision records: **read before changing anything they cover** |

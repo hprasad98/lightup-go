@@ -15,7 +15,6 @@ lightup-go/
 ├── lightup.go, errors.go     # package lightup: the public entry point
 ├── doc.go, example_test.go   # package overview and runnable examples
 ├── client/                   # one file per API service, plus base.go (auth, retries)
-├── util/                     # shared helpers
 ├── examples/<name>/main.go   # runnable examples, one per folder
 ├── scripts/                  # build and check scripts
 ├── docs/
