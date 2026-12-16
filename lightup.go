@@ -1,5 +1,3 @@
-// Package lightup provides a Go SDK for the Lightup API.
-// It offers a comprehensive client for interacting with Lightup's data quality platform.
 package lightup
 
 import (

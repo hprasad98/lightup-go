@@ -2,7 +2,8 @@ package client
 
 import "context"
 
-// WorkspaceService defines the interface for workspace operations
+// WorkspaceService is the set of WorkspaceClient methods that callers can
+// replace with a test double.
 type WorkspaceService interface {
 	ListWorkspaces(ctx context.Context) ([]Workspace, error)
 	GetWorkspace(ctx context.Context, workspaceID string) (*Workspace, error)
@@ -12,7 +13,8 @@ type WorkspaceService interface {
 	DeleteWorkspace(ctx context.Context, workspaceID string) error
 }
 
-// MetricService defines the interface for metric operations
+// MetricService is the set of MetricClient methods that callers can replace with
+// a test double.
 type MetricService interface {
 	ListMetrics(ctx context.Context, workspaceID string) ([]map[string]interface{}, error)
 	GetMetric(ctx context.Context, workspaceID, metricID string) (map[string]interface{}, error)
@@ -22,7 +24,8 @@ type MetricService interface {
 	DeleteMetric(ctx context.Context, workspaceID, metricID string, force bool) error
 }
 
-// MonitorService defines the interface for monitor operations
+// MonitorService is the set of MonitorClient methods that callers can replace
+// with a test double.
 type MonitorService interface {
 	ListMonitors(ctx context.Context, workspaceID string) ([]Monitor, error)
 	GetMonitor(ctx context.Context, workspaceID, monitorID string) (*Monitor, error)

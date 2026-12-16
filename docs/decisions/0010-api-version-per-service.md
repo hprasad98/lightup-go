@@ -35,7 +35,8 @@ caller's context and did not escape their inputs. Nothing used them.
 
 ## Consequences
 
-- A route change needs a matching row in `client/routes_test.go`.
+- A route change needs a matching case in `client/<service>_routes_test.go`
+  (the first cases were in `client/routes_test.go`).
 - If Lightup moves these services to `v1`, only the three services change.
 - Paths are checked against the reference and lightctl, not a live server; a
   live check with a working token is still worth doing before release.

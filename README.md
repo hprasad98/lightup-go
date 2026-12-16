@@ -146,7 +146,9 @@ func main() {
 ```text
 lightup-go/
 ├── lightup.go, errors.go     # package lightup: NewClient and options
-├── client/                   # one file per API service; base.go handles auth and retries
+├── doc.go, example_test.go   # package overview and runnable examples
+├── client/                   # one file per API service; base.go handles auth and retries;
+│                             # *_routes_test.go check every request
 ├── util/                     # shared helpers
 ├── examples/                 # runnable examples, one folder each (see examples/README.md)
 ├── scripts/                  # build and check scripts
@@ -165,6 +167,7 @@ Layout rationale: [docs/decisions/0007-repository-layout.md](docs/decisions/0007
 
 ## Documentation
 
+- [pkg.go.dev](https://pkg.go.dev/github.com/hprasad98/lightup-go): rendered API docs with runnable examples
 - [API reference](docs/reference/api.md) and [`client` package reference](docs/reference/client.md)
 - [Examples](docs/guides/examples.md), see also [examples/README.md](examples/README.md)
 - [Troubleshooting](docs/guides/troubleshooting.md)
