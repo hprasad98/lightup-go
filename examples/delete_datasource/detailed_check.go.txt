@@ -1,0 +1,75 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"strings"
+
+	"github.com/hprasad98/lightup-go"
+)
+
+func main() {
+	loadEnv(".env")
+
+	client, err := lightup.NewClient()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	ctx := context.Background()
+	workspaceID := "00000000-0000-0000-0000-000000000000"
+	sourceID := "00000000-0000-0000-0000-000000000000"
+
+	fmt.Printf("Detailed check for datasource: %s\n\n", sourceID)
+
+	// List all tables with details
+	fmt.Println("Tables in datasource:")
+	tables, err := client.Source.ListTables(ctx, workspaceID, sourceID)
+	if err != nil {
+		fmt.Printf("Failed to list tables: %v\n", err)
+	} else {
+		for i, table := range tables {
+			if name, ok := table["name"].(string); ok {
+				fmt.Printf("%d. %s\n", i+1, name)
+			}
+		}
+	}
+
+	fmt.Println("\nSchemas in datasource:")
+	schemas, err := client.Source.ListSchemas(ctx, workspaceID, sourceID)
+	if err != nil {
+		fmt.Printf("Failed to list schemas: %v\n", err)
+	} else {
+		for i, schema := range schemas {
+			if name, ok := schema["name"].(string); ok {
+				fmt.Printf("%d. %s\n", i+1, name)
+			}
+		}
+	}
+
+	fmt.Println("\nThe datasource has profiled data that may prevent deletion.")
+	fmt.Println("Try deleting through the Lightup UI first, or contact support.")
+}
+
+func loadEnv(filename string) {
+	file, err := os.Open(filename)
+	if err != nil {
+		return
+	}
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		parts := strings.SplitN(line, "=", 2)
+		if len(parts) == 2 {
+			os.Setenv(strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1]))
+		}
+	}
+}

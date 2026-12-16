@@ -1,0 +1,18 @@
+# Global ownership - all files
+* @hprasad98
+
+# # Go source code
+# *.go @hprasad98
+
+# # Configuration files
+# go.mod @hprasad98
+# go.sum @hprasad98
+# .github/ @hprasad98
+# .devcontainer/ @hprasad98
+
+# # Documentation
+# *.md @hprasad98
+# docs/ @hprasad98
+
+# # Examples
+# examples/ @hprasad98

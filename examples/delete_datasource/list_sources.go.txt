@@ -1,0 +1,74 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"strings"
+
+	"github.com/hprasad98/lightup-go"
+)
+
+func main() {
+	// Load .env file
+	loadEnv(".env")
+
+	// Create client
+	client, err := lightup.NewClient()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	ctx := context.Background()
+	workspaceID := "00000000-0000-0000-0000-000000000000"
+
+	fmt.Println("Listing all datasources...")
+
+	// List all datasources
+	sources, err := client.Source.ListSources(ctx, workspaceID)
+	if err != nil {
+		log.Fatalf("Failed to list datasources: %v", err)
+	}
+
+	fmt.Printf("Found %d datasource(s):\n\n", len(sources))
+
+	for i, source := range sources {
+		sourceID := source.Metadata.UUID
+		sourceName := source.Metadata.Name
+
+		// The connection type lives in spec.connection.type
+		srcType := "unknown"
+		if conn, ok := source.Spec["connection"].(map[string]interface{}); ok {
+			if t, ok := conn["type"].(string); ok {
+				srcType = t
+			}
+		}
+
+		fmt.Printf("%d. Name: %s\n", i+1, sourceName)
+		fmt.Printf("   ID: %s\n", sourceID)
+		fmt.Printf("   Type: %s\n", srcType)
+		fmt.Println()
+	}
+}
+
+func loadEnv(filename string) {
+	file, err := os.Open(filename)
+	if err != nil {
+		return
+	}
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		parts := strings.SplitN(line, "=", 2)
+		if len(parts) == 2 {
+			os.Setenv(strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1]))
+		}
+	}
+}

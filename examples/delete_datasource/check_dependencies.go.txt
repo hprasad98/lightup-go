@@ -1,0 +1,108 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"strings"
+
+	"github.com/hprasad98/lightup-go"
+)
+
+func main() {
+	loadEnv(".env")
+
+	client, err := lightup.NewClient()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	ctx := context.Background()
+	workspaceID := "00000000-0000-0000-0000-000000000000"
+	sourceID := "00000000-0000-0000-0000-000000000000"
+
+	fmt.Printf("Checking dependencies for datasource: %s\n\n", sourceID)
+
+	// Check metrics
+	fmt.Println("1. Checking metrics...")
+	metrics, err := client.Metric.ListMetrics(ctx, workspaceID)
+	if err != nil {
+		fmt.Printf("Failed to list metrics: %v\n", err)
+	} else {
+		fmt.Printf("Found %d total metrics\n", len(metrics))
+
+		// Check if any metrics reference this datasource
+		relatedMetrics := 0
+		for _, metric := range metrics {
+			if config, ok := metric["config"].(map[string]interface{}); ok {
+				if sources, ok := config["sources"].([]interface{}); ok {
+					for _, source := range sources {
+						if sourceMap, ok := source.(map[string]interface{}); ok {
+							if id, ok := sourceMap["id"].(string); ok && id == sourceID {
+								relatedMetrics++
+								if metadata, ok := metric["metadata"].(map[string]interface{}); ok {
+									if name, ok := metadata["name"].(string); ok {
+										fmt.Printf("  - Metric '%s' uses this datasource\n", name)
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		fmt.Printf("Found %d metrics using this datasource\n", relatedMetrics)
+	}
+
+	// Check tables
+	fmt.Println("\n2. Checking tables...")
+	tables, err := client.Source.ListTables(ctx, workspaceID, sourceID)
+	if err != nil {
+		fmt.Printf("Failed to list tables: %v\n", err)
+	} else {
+		fmt.Printf("Found %d tables in datasource\n", len(tables))
+		for i, table := range tables {
+			if i < 3 { // Show first 3
+				if name, ok := table["name"].(string); ok {
+					fmt.Printf("  - %s\n", name)
+				}
+			}
+		}
+		if len(tables) > 3 {
+			fmt.Printf("  ... and %d more tables\n", len(tables)-3)
+		}
+	}
+
+	// Check schemas
+	fmt.Println("\n3. Checking schemas...")
+	schemas, err := client.Source.ListSchemas(ctx, workspaceID, sourceID)
+	if err != nil {
+		fmt.Printf("Failed to list schemas: %v\n", err)
+	} else {
+		fmt.Printf("Found %d schemas in datasource\n", len(schemas))
+	}
+
+	fmt.Println("\nNote: If metrics are using this datasource, they must be deleted first.")
+}
+
+func loadEnv(filename string) {
+	file, err := os.Open(filename)
+	if err != nil {
+		return
+	}
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		parts := strings.SplitN(line, "=", 2)
+		if len(parts) == 2 {
+			os.Setenv(strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1]))
+		}
+	}
+}

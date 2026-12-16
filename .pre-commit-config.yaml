@@ -1,0 +1,89 @@
+# Pre-commit hooks for lightup-go.
+# Setup:   pip install pre-commit && make hooks
+# Run all: make pre-commit   (or: pre-commit run --all-files)
+# Update:  pre-commit autoupdate
+# Decision record: docs/decisions/0006-pre-commit-hooks.md
+minimum_pre_commit_version: "3.2.0"
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+default_stages: [pre-commit]
+
+repos:
+  # General file hygiene
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+        exclude: \.(ps1|bat|cmd)$
+      - id: check-yaml
+      - id: check-json
+        # VS Code and devcontainer files are JSON with comments.
+        exclude: ^\.(vscode|devcontainer)/
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: detect-private-key
+
+  # Secrets in staged changes
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # Go: format, lint, config check
+  - repo: https://github.com/golangci/golangci-lint
+    rev: v2.16.0
+    hooks:
+      - id: golangci-lint-config-verify
+      - id: golangci-lint-fmt
+      - id: golangci-lint-full
+
+  # Go: module hygiene and tests
+  - repo: local
+    hooks:
+      - id: go-mod-tidy
+        name: go mod tidy
+        entry: go mod tidy -diff
+        language: system
+        files: (\.go|go\.mod|go\.sum)$
+        pass_filenames: false
+      - id: go-test
+        name: go test
+        entry: go test ./...
+        language: system
+        files: \.go$
+        pass_filenames: false
+        stages: [pre-push]
+
+  # GitHub Actions workflows
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+
+  # Shell scripts
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck
+
+  # Markdown
+  - repo: https://github.com/DavidAnson/markdownlint-cli2
+    rev: v0.24.2
+    hooks:
+      - id: markdownlint-cli2
+        args: [--fix]
+        # Pin Node: the default "latest" can resolve to a pre-release that nodeenv cannot parse,
+        # and "system" is not supported on Windows.
+        language_version: 24.18.0
+
+  # Commit messages: Conventional Commits (feat:, fix:, docs:, ...)
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]

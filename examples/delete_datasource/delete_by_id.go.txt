@@ -1,0 +1,73 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"strings"
+
+	"github.com/hprasad98/lightup-go"
+)
+
+func main() {
+	// Load .env file
+	loadEnv(".env")
+
+	// Create client
+	client, err := lightup.NewClient()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	ctx := context.Background()
+	workspaceID := "00000000-0000-0000-0000-000000000000"
+	sourceID := "00000000-0000-0000-0000-000000000000" // tf_databricks_unique_123_now
+
+	fmt.Printf("Attempting to delete datasource ID: %s\n", sourceID)
+
+	// Try to get the datasource first to confirm it exists
+	source, err := client.Source.GetSource(ctx, workspaceID, sourceID)
+	if err != nil {
+		log.Fatalf("Failed to get datasource: %v", err)
+	}
+
+	sourceName := source.Metadata.Name
+	if sourceName == "" {
+		sourceName = source.Metadata.Name
+	}
+
+	fmt.Printf("Found datasource: %s\n", sourceName)
+	fmt.Println("Attempting to delete...")
+
+	// Try direct delete
+	err = client.Source.DeleteSource(ctx, workspaceID, sourceID)
+	if err != nil {
+		fmt.Printf("Delete failed: %v\n", err)
+		fmt.Println("This might be due to dependencies (metrics, monitors, etc.)")
+		fmt.Println("You may need to delete associated resources first through the Lightup UI.")
+	} else {
+		fmt.Printf("Successfully deleted datasource: %s\n", sourceName)
+	}
+}
+
+func loadEnv(filename string) {
+	file, err := os.Open(filename)
+	if err != nil {
+		return
+	}
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		parts := strings.SplitN(line, "=", 2)
+		if len(parts) == 2 {
+			os.Setenv(strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1]))
+		}
+	}
+}

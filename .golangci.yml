@@ -1,0 +1,27 @@
+# golangci-lint v2 configuration.
+# Keep the version in step with .pre-commit-config.yaml and .github/workflows/ci.yml.
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  settings:
+    errcheck:
+      exclude-functions:
+        - (*os.File).Close
+        - (io.ReadCloser).Close
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/hprasad98/lightup-go
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

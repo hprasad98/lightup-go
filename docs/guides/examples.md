@@ -1,0 +1,83 @@
+# Examples
+
+## Basic Usage
+
+```go
+package main
+
+import (
+    "context"
+    "fmt"
+    "log"
+
+    "github.com/hprasad98/lightup-go"
+)
+
+func main() {
+    client, err := lightup.NewClient(
+        lightup.WithRefreshToken("your-token"),
+    )
+    if err != nil {
+        log.Fatal(err)
+    }
+
+    // List workspaces
+    workspaces, err := client.Workspace.ListWorkspaces(context.Background())
+    if err != nil {
+        log.Fatal(err)
+    }
+
+    for _, ws := range workspaces {
+        fmt.Printf("Workspace: %s (%s)\n", ws.Name, ws.UUID)
+    }
+}
+```
+
+## Workspace Operations
+
+```go
+// Create workspace
+workspace, err := client.Workspace.CreateWorkspace(ctx, "My Workspace")
+
+// Get workspace by ID
+workspace, err := client.Workspace.GetWorkspace(ctx, "workspace-id")
+
+// Update workspace
+workspace.Spec.Description = "Updated description"
+updated, err := client.Workspace.UpdateWorkspace(ctx, workspace)
+
+// Delete workspace
+err := client.Workspace.DeleteWorkspace(ctx, "workspace-id")
+```
+
+## Metric Operations
+
+```go
+// List metrics
+metrics, err := client.Metric.ListMetrics(ctx, "workspace-id")
+
+// Get metric by name
+metrics, err := client.Metric.GetMetricByName(ctx, "workspace-id", "metric-name")
+
+// Create metric
+metric := &client.Metric{
+    Name: "new-metric",
+    Type: "count",
+}
+created, err := client.Metric.CreateMetric(ctx, "workspace-id", metric)
+```
+
+## Error Handling
+
+```go
+workspace, err := client.Workspace.GetWorkspace(ctx, "invalid-id")
+if err != nil {
+    if apiErr, ok := err.(*lightup.APIError); ok {
+        fmt.Printf("API Error %d: %s\n", apiErr.StatusCode, apiErr.Message)
+        if apiErr.IsRetryable() {
+            // Retry logic
+        }
+    }
+    return err
+}
+```

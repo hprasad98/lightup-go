@@ -1,0 +1,67 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"strings"
+
+	"github.com/hprasad98/lightup-go"
+)
+
+func main() {
+	loadEnv(".env")
+
+	client, err := lightup.NewClient()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	ctx := context.Background()
+	workspaceID := "00000000-0000-0000-0000-000000000000"
+	sourceID := "00000000-0000-0000-0000-000000000000"
+
+	fmt.Printf("Final attempt to delete datasource: %s\n", sourceID)
+	fmt.Println("This datasource has 8 profiled schemas that prevent deletion.")
+	fmt.Println()
+
+	// One more standard delete attempt
+	err = client.Source.DeleteSource(ctx, workspaceID, sourceID)
+	if err != nil {
+		fmt.Printf("API deletion failed: %v\n\n", err)
+
+		fmt.Println("SOLUTION:")
+		fmt.Println("1. Go to: https://app.trial.lightup.ai")
+		fmt.Println("2. Navigate to: Data Sources")
+		fmt.Println("3. Find: tf_databricks_unique_123_now")
+		fmt.Println("4. Click: Delete button")
+		fmt.Println("5. The UI will handle cleanup of profiled schemas")
+		fmt.Println()
+		fmt.Println("The Lightup UI has special cleanup logic for profiled data")
+		fmt.Println("that is not available through the API.")
+	} else {
+		fmt.Println("SUCCESS! Datasource deleted via API.")
+	}
+}
+
+func loadEnv(filename string) {
+	file, err := os.Open(filename)
+	if err != nil {
+		return
+	}
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		parts := strings.SplitN(line, "=", 2)
+		if len(parts) == 2 {
+			os.Setenv(strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1]))
+		}
+	}
+}

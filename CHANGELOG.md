@@ -1,0 +1,65 @@
+# Changelog
+
+All notable changes to this project are recorded here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-17
+
+First public release. Earlier versions were never tagged; the changes below are relative to the unreleased code this release started from.
+
+### Changed
+
+- License changed from MIT to the Apache License 2.0, with a `NOTICE` file.
+- Module path is now `github.com/hprasad98/lightup-go`. Update imports from the previous path.
+- `lightup.NewClient` authenticates with refresh tokens only; `WithToken` was removed in favour of `WithRefreshToken`.
+- Error message for missing credentials now starts lowercase.
+- Examples read tokens and workspace names from environment variables instead of hard-coded values.
+- Docs moved: guides to `docs/guides/`, API reference to `docs/reference/`, old reports to `docs/archive/`; `CONTRIBUTING.md` and `CHANGELOG.md` to the repository root.
+- Health, incident and user calls now use `/api/v0`, where Lightup serves them, whatever `WithAPIVersion` is set to.
+- List and create requests end with a trailing slash, matching Lightup's API reference.
+- Deleting an app user or removing a workspace user sends the `force` action header, as lightctl does.
+- Access tokens are cached per server (`~/.lightup/.access-token-cache-<hash>`), so a cached token is never sent to a different server. An existing shared cache file is no longer read; the client refreshes once.
+- Base URLs, including the server in a credential file, must use `https://`; `http://` is accepted only for loopback hosts. Cluster IDs may contain only letters, digits and hyphens.
+- `LIGHTCTL_CREDENTIAL_PATH` must be an absolute path.
+- HTTP attempts time out after 30 seconds by default.
+- The retry library no longer writes a debug line to stderr for every request.
+- Error messages include at most 64 KB of the response body.
+- README describes what the library covers and its pre-1.0 status, instead of claiming complete API coverage.
+- `complete_usage` example reads credentials from the environment and also shows health and incidents.
+
+### Removed
+
+- Unused legacy methods `SourceClient.EnableSchema`, `SourceClient.EnableTable`, `MetricClient.GetMetrics` and `MetricClient.CreateMetricRaw`. They called paths the API does not document. Use `ActivateSchema`, `ActivateTable`, `ListMetrics` and `CreateMetric` instead.
+- Unused `github.com/google/uuid` dependency.
+- Unused `config` package. Its `DefaultBaseURL` disagreed with the client's; use `client.DefaultBaseURL` and the other `client.Default*` constants.
+
+### Added
+
+- `WithTimeout` option on `lightup.NewClient` and `client.NewBaseClient`.
+- README notice that this is an unofficial library, not affiliated with or endorsed by Lightup.
+- `NOTICE` credit to lightctl, the Python library this SDK is modeled on.
+- Decision records in `docs/decisions/`.
+- `AGENTS.md` and `CLAUDE.md` for AI coding agents.
+- Pre-commit hooks (gitleaks, golangci-lint, markdownlint, actionlint, shellcheck, Conventional Commits) and a matching CI job.
+- `.gitattributes` and `.editorconfig` to keep LF line endings on every OS.
+- Pull request template.
+
+### Fixed
+
+- README pointed to a removed `lightup-ai/lightup_ctl` repository; it now links to `lightup-data/lightctl`.
+- Tests no longer depend on local credentials, so CI passes.
+- `GetIncidents` failed to decode the API's `{"data": [...]}` response; it now returns the incidents.
+- Workspace get and update requests no longer contain a double slash.
+- `WithAccessToken` was overwritten by the token cache when the client was created.
+- Token refresh no longer blocks every other request while it waits on the server, and it now stops when the caller's context is cancelled.
+- Requests that got a 401 at the same time refreshed the token once each; they now share one refresh.
+- Library code no longer prints debug output (table names, IDs and configs) to stdout.
+- `examples/delete_datasource/list_sources.go.txt` compiles again.
+- The metrics example writes its JSON export with mode 0600.
+- `.env.example` uses placeholders only.
+- `.golangci.yml` is a valid golangci-lint v2 config; CI now runs v2.
+
+[Unreleased]: https://github.com/hprasad98/lightup-go/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/hprasad98/lightup-go/releases/tag/v0.1.0

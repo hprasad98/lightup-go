@@ -1,0 +1,68 @@
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+
+# Dependency directories
+vendor/
+
+# Go workspace file
+go.work
+
+# IDE files
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Temporary files
+*.tmp
+*.temp
+
+# Log files
+*.log
+
+# Build output
+bin/
+
+# Example binaries
+/examples/*/main
+/examples/*/*.exe
+/examples/*/main.exe
+
+# Build artifacts
+bin/
+*.out
+coverage.html
+
+# Binary files
+*.so
+*.dylib
+*.dll
+*.a
+
+# Ignore Lightup cred file
+# Credentials
+lightup-api-credential.json

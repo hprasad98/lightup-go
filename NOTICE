@@ -1,0 +1,10 @@
+lightup-go
+Copyright 2025 Hari Prasad (https://github.com/hprasad98)
+
+Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+This product is modeled on lightctl (https://github.com/lightup-data/lightctl),
+the Python CLI and library by Lightup Data Inc., published under the
+Apache License, Version 2.0.
+
+This is an unofficial project, not affiliated with or endorsed by Lightup.
