@@ -1,5 +1,5 @@
 # Lightup Go SDK Development
-.PHONY: build test test-coverage lint fmt vet clean deps examples build-all build-cross docs help hooks pre-commit
+.PHONY: build test test-coverage lint fmt vet clean deps examples build-all build-cross docs help hooks pre-commit vuln
 
 # Verify library builds
 build:
@@ -29,6 +29,10 @@ hooks:
 # Run every pre-commit hook on all files
 pre-commit:
 	pre-commit run --all-files
+
+# Check dependencies and the standard library for known vulnerabilities
+vuln:
+	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
 # Vet code
 vet:
@@ -107,6 +111,7 @@ help:
 	@echo "  hooks        - Install git hooks"
 	@echo "  pre-commit   - Run all pre-commit hooks"
 	@echo "  vet          - Run go vet"
+	@echo "  vuln         - Check for known vulnerabilities (govulncheck)"
 	@echo "  examples     - Build examples"
 	@echo "  deps         - Download dependencies"
 	@echo "  docs         - Start documentation server"
