@@ -6,9 +6,12 @@ import (
 	"net/url"
 )
 
-// Workspace represents a workspace in the Lightup system.
-// A workspace is a logical container that groups related data sources,
-// metrics, monitors, and other resources together.
+// Workspace is a workspace: a container that groups related sources, metrics,
+// monitors and other resources.
+//
+// UUID is the identifier used in API paths. CreatedAt is a Unix timestamp.
+// Config.EnableApprovals says whether metric or monitor changes need approval
+// before they apply.
 type Workspace struct {
 	Active bool `json:"active"`
 
@@ -26,49 +29,34 @@ type Workspace struct {
 	Name        string `json:"name"`
 }
 
-// WorkspaceResponse represents the API response structure for workspace operations.
-// It wraps the workspace data in a standard API response format.
+// WorkspaceResponse is the response envelope for single-workspace requests: the
+// workspace is in the "data" field.
 type WorkspaceResponse struct {
 	Data Workspace `json:"data"`
 }
 
-// WorkspaceClient provides methods for managing workspaces in the Lightup platform.
-// It handles all workspace-related operations including creation, deletion, listing,
-// and updates through the Lightup API.
+// WorkspaceClient manages workspaces: create, list, look up, update and delete.
+// Create one with NewWorkspaceClient.
 type WorkspaceClient struct {
 	*BaseClient
 }
 
-// NewWorkspaceClient creates a new workspace client instance.
-// It initializes the client with the provided base client for API communication.
-//
-// Parameters:
-//   - base: The base client containing authentication and HTTP configuration
-//
-// Returns:
-//   - *WorkspaceClient: A new workspace client ready for API operations
+// NewWorkspaceClient returns a WorkspaceClient that sends its requests through base.
 func NewWorkspaceClient(base *BaseClient) *WorkspaceClient {
 	return &WorkspaceClient{
 		BaseClient: base,
 	}
 }
 
-// getWorkspacesURL returns the base URL path for workspace API operations.
-// This is an internal helper method used to construct API endpoints.
+// getWorkspacesURL returns the path of the workspaces collection, with a trailing slash.
 func (c *WorkspaceClient) getWorkspacesURL() string {
 	return "/workspaces/"
 }
 
-// CreateWorkspace creates a new workspace with the specified name.
-// The workspace will be created in the authenticated user's organization.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout control
-//   - name: The name for the new workspace (must be non-empty)
-//
-// Returns:
-//   - *Workspace: The created workspace with generated UUID and metadata
-//   - error: Any error encountered during workspace creation
+// CreateWorkspace creates a workspace called name and returns it, including its
+// generated UUID.
+// It sends POST /api/v1/workspaces/ with {"name": name} and reads the workspace
+// from the "data" field of the response.
 func (c *WorkspaceClient) CreateWorkspace(ctx context.Context, name string) (*Workspace, error) {
 	var response WorkspaceResponse
 	path := c.getWorkspacesURL()
@@ -87,18 +75,11 @@ func (c *WorkspaceClient) CreateWorkspace(ctx context.Context, name string) (*Wo
 	return &response.Data, nil
 }
 
-// DeleteWorkspace permanently deletes a workspace and all its associated resources.
-// This operation cannot be undone and will remove all data sources, metrics,
-// monitors, and other resources within the workspace.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout control
-//   - workspaceID: The UUID of the workspace to delete
-//
-// Returns:
-//   - error: Any error encountered during workspace deletion
-//
-// Warning: This is a destructive operation that cannot be reversed.
+// DeleteWorkspace deletes a workspace and everything in it. The deletion cannot
+// be undone.
+// It sends DELETE /api/v1/ws/{workspaceID} with the X-Lup-Action-Type: force
+// header, which is always set. Note that this path differs from the one the other
+// workspace methods use.
 func (c *WorkspaceClient) DeleteWorkspace(ctx context.Context, workspaceID string) error {
 	// Python uses different URL for delete: /api/v1/ws/ and force=True
 	path := fmt.Sprintf("/ws/%s", url.PathEscape(workspaceID))
@@ -111,15 +92,9 @@ func (c *WorkspaceClient) DeleteWorkspace(ctx context.Context, workspaceID strin
 	return nil
 }
 
-// ListWorkspaces retrieves all workspaces accessible to the authenticated user.
-// This includes workspaces where the user has any level of access (viewer, editor, admin).
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout control
-//
-// Returns:
-//   - []Workspace: A slice of all accessible workspaces
-//   - error: Any error encountered during the listing operation
+// ListWorkspaces returns the workspaces the authenticated user can access.
+// It sends GET /api/v1/workspaces/ and reads the workspaces from the "data" field
+// of the response.
 func (c *WorkspaceClient) ListWorkspaces(ctx context.Context) ([]Workspace, error) {
 	var response struct {
 		Data []Workspace `json:"data"`
@@ -134,16 +109,10 @@ func (c *WorkspaceClient) ListWorkspaces(ctx context.Context) ([]Workspace, erro
 	return response.Data, nil
 }
 
-// GetWorkspace retrieves a specific workspace by its unique identifier.
-// The user must have at least viewer access to the workspace.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout control
-//   - workspaceID: The UUID of the workspace to retrieve
-//
-// Returns:
-//   - *Workspace: The requested workspace with full details
-//   - error: Any error encountered, including workspace not found or access denied
+// GetWorkspace returns the workspace with the given UUID.
+// It sends GET /api/v1/workspaces/{workspaceID} and reads the workspace from the
+// "data" field of the response. A missing or inaccessible workspace comes back as
+// the error for the server's non-2xx response.
 func (c *WorkspaceClient) GetWorkspace(ctx context.Context, workspaceID string) (*Workspace, error) {
 	var response struct {
 		Data Workspace `json:"data"`
@@ -161,17 +130,10 @@ func (c *WorkspaceClient) GetWorkspace(ctx context.Context, workspaceID string) 
 	return &response.Data, nil
 }
 
-// GetWorkspacesByName searches for workspaces with an exact name match.
-// The search is case-sensitive and returns all workspaces with the specified name.
-// Note that workspace names are not unique, so multiple results may be returned.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout control
-//   - name: The exact name to search for (case-sensitive)
-//
-// Returns:
-//   - []Workspace: A slice of workspaces matching the specified name
-//   - error: Any error encountered during the search operation
+// GetWorkspacesByName returns the workspaces whose name is name. Names are not
+// unique, so the result can hold several workspaces.
+// It sends GET /api/v1/workspaces/?name={name} and reads the workspaces from the
+// "data" field of the response.
 func (c *WorkspaceClient) GetWorkspacesByName(ctx context.Context, name string) ([]Workspace, error) {
 	var response struct {
 		Data []Workspace `json:"data"`
@@ -186,30 +148,15 @@ func (c *WorkspaceClient) GetWorkspacesByName(ctx context.Context, name string) 
 	return response.Data, nil
 }
 
-// GetWorkspaceByUUID retrieves a workspace by its UUID.
-// This is an alias for GetWorkspace provided for API consistency.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout control
-//   - uuid: The UUID of the workspace to retrieve
-//
-// Returns:
-//   - *Workspace: The requested workspace with full details
-//   - error: Any error encountered during the retrieval operation
+// GetWorkspaceByUUID is the same as GetWorkspace.
 func (c *WorkspaceClient) GetWorkspaceByUUID(ctx context.Context, uuid string) (*Workspace, error) {
 	return c.GetWorkspace(ctx, uuid)
 }
 
-// UpdateWorkspace modifies an existing workspace with new information.
-// The user must have editor or admin access to the workspace.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout control
-//   - workspace: The workspace object with updated fields
-//
-// Returns:
-//   - *Workspace: The updated workspace as returned by the server
-//   - error: Any error encountered during the update operation
+// UpdateWorkspace sends the changed workspace and returns the updated one. The
+// workspace is identified by workspace.UUID.
+// It sends PUT /api/v1/workspaces/{UUID} with workspace as the JSON body, and
+// decodes the response body as a workspace directly, not from a "data" field.
 func (c *WorkspaceClient) UpdateWorkspace(ctx context.Context, workspace *Workspace) (*Workspace, error) {
 	var updated Workspace
 	path := fmt.Sprintf("%s%s",

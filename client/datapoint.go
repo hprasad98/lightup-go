@@ -8,19 +8,21 @@ import (
 	"strings"
 )
 
-// DatapointClient handles operations related to datapoints
+// DatapointClient reads datapoints of metrics and monitors.
+// Create one with NewDatapointClient.
 type DatapointClient struct {
 	*BaseClient
 }
 
-// NewDatapointClient creates a new datapoint client
+// NewDatapointClient returns a DatapointClient that sends its requests through base.
 func NewDatapointClient(base *BaseClient) *DatapointClient {
 	return &DatapointClient{
 		BaseClient: base,
 	}
 }
 
-// getMetricDatapointsURL returns the URL for metric datapoints operations
+// getMetricDatapointsURL returns the datapoints path of a metric, or an empty
+// string when workspaceID or metricUUID is blank.
 func (c *DatapointClient) getMetricDatapointsURL(workspaceID, metricUUID string) string {
 	if strings.TrimSpace(workspaceID) == "" || strings.TrimSpace(metricUUID) == "" {
 		return ""
@@ -31,13 +33,21 @@ func (c *DatapointClient) getMetricDatapointsURL(workspaceID, metricUUID string)
 	)
 }
 
-// GetMetricDatapointsOptions contains options for fetching metric datapoints
+// GetMetricDatapointsOptions limits the datapoints returned by
+// GetMetricDatapoints and GetMonitorDatapoints. StartTS and EndTS are Unix
+// timestamps sent as the start_ts and end_ts query parameters; a nil field is not
+// sent.
 type GetMetricDatapointsOptions struct {
 	StartTS *int64
 	EndTS   *int64
 }
 
-// GetMetricDatapoints retrieves datapoints for a specific metric
+// GetMetricDatapoints returns the datapoints of a metric, each as a map.
+// It sends GET /api/v1/ws/{workspaceID}/metrics/{metricUUID}/datapoints, with
+// start_ts and end_ts query parameters when opts sets them, and expects the
+// response body to be a JSON array. opts may be nil.
+// It returns an error, without sending a request, when workspaceID or metricUUID
+// is blank.
 func (c *DatapointClient) GetMetricDatapoints(ctx context.Context, workspaceID, metricUUID string, opts *GetMetricDatapointsOptions) ([]map[string]interface{}, error) {
 	if strings.TrimSpace(workspaceID) == "" {
 		return nil, fmt.Errorf("workspaceID cannot be empty")
@@ -73,7 +83,7 @@ func (c *DatapointClient) GetMetricDatapoints(ctx context.Context, workspaceID, 
 	return datapoints, nil
 }
 
-// getMonitorDatapointsURL returns the URL for monitor datapoints operations
+// getMonitorDatapointsURL returns the datapoints path of a monitor.
 func (c *DatapointClient) getMonitorDatapointsURL(workspaceID, monitorUUID string) string {
 	return fmt.Sprintf("/ws/%s/monitors/%s/metrics",
 		url.PathEscape(workspaceID),
@@ -81,7 +91,12 @@ func (c *DatapointClient) getMonitorDatapointsURL(workspaceID, monitorUUID strin
 	)
 }
 
-// GetMonitorDatapoints retrieves datapoints for a specific monitor
+// GetMonitorDatapoints returns the datapoints a monitor produced, each as a map.
+// It sends GET /api/v1/ws/{workspaceID}/monitors/{monitorUUID}/metrics, with
+// start_ts and end_ts query parameters when opts sets them, and expects the
+// response body to be a JSON array. opts may be nil.
+// It returns an error, without sending a request, when workspaceID or
+// monitorUUID is blank.
 func (c *DatapointClient) GetMonitorDatapoints(ctx context.Context, workspaceID, monitorUUID string, opts *GetMetricDatapointsOptions) ([]map[string]interface{}, error) {
 	if strings.TrimSpace(workspaceID) == "" {
 		return nil, fmt.Errorf("workspaceID cannot be empty")

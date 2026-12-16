@@ -7,7 +7,8 @@ import (
 	"strings"
 )
 
-// AppRole represents the role of a user in the app
+// AppRole is a user's role in the whole app. Its values are "app_admin"
+// (AppRoleAdmin), "app_editor" (AppRoleEditor) and "app_viewer" (AppRoleViewer).
 type AppRole string
 
 const (
@@ -16,7 +17,9 @@ const (
 	AppRoleViewer AppRole = "app_viewer"
 )
 
-// WorkspaceRole represents the role of a user in a workspace
+// WorkspaceRole is a user's role in one workspace. Its values are "admin"
+// (WorkspaceRoleAdmin), "editor" (WorkspaceRoleEditor) and "viewer"
+// (WorkspaceRoleViewer).
 type WorkspaceRole string
 
 const (
@@ -25,36 +28,38 @@ const (
 	WorkspaceRoleViewer WorkspaceRole = "viewer"
 )
 
-// User represents a user in the system
+// User is a user as the API returns it. Role is the role name, for example "viewer".
 type User struct {
 	UUID  string `json:"uuid"`
 	Email string `json:"email"`
 	Role  string `json:"role"`
 }
 
-// UserClient handles operations on users
+// UserClient manages app users and workspace users. All its requests use API
+// version v0. Create one with NewUserClient.
 type UserClient struct {
 	*BaseClient
 }
 
-// NewUserClient creates a new user client
+// NewUserClient returns a UserClient that sends its requests through base.
 func NewUserClient(base *BaseClient) *UserClient {
 	return &UserClient{
 		BaseClient: base,
 	}
 }
 
-// getAppUsersURL returns the base URL for app user operations
+// getAppUsersURL returns the path of the app users collection, without a trailing slash.
 func (c *UserClient) getAppUsersURL() string {
 	return "/users"
 }
 
-// getWorkspaceUsersURL returns the base URL for workspace user operations
+// getWorkspaceUsersURL returns the path of the users collection of a workspace, without a trailing slash.
 func (c *UserClient) getWorkspaceUsersURL(workspaceID string) string {
 	return fmt.Sprintf("/ws/%s/users", url.PathEscape(workspaceID))
 }
 
-// ListAppUsers retrieves all app users
+// ListAppUsers returns all app users.
+// It sends GET /api/v0/users/ and expects the response body to be a JSON array.
 func (c *UserClient) ListAppUsers(ctx context.Context) ([]User, error) {
 	var users []User
 	path := c.getAppUsersURL() + "/"
@@ -67,7 +72,10 @@ func (c *UserClient) ListAppUsers(ctx context.Context) ([]User, error) {
 	return users, nil
 }
 
-// AddAppUser adds a user to the app
+// AddAppUser adds the user with the given email to the app and returns the
+// created user. role is sent as app_role; see AppRole for its values, which the
+// client does not check.
+// It sends POST /api/v0/users/ with {"email": email, "app_role": role}.
 func (c *UserClient) AddAppUser(ctx context.Context, email, role string) (*User, error) {
 	var user User
 	path := c.getAppUsersURL() + "/"
@@ -81,7 +89,9 @@ func (c *UserClient) AddAppUser(ctx context.Context, email, role string) (*User,
 	return &user, nil
 }
 
-// ListWorkspaceUsers retrieves all users in a workspace
+// ListWorkspaceUsers returns the users that belong to a workspace.
+// It sends GET /api/v0/ws/{workspaceID}/users/ and expects the response body to
+// be a JSON array.
 func (c *UserClient) ListWorkspaceUsers(ctx context.Context, workspaceID string) ([]User, error) {
 	var users []User
 	path := c.getWorkspaceUsersURL(workspaceID) + "/"
@@ -94,7 +104,10 @@ func (c *UserClient) ListWorkspaceUsers(ctx context.Context, workspaceID string)
 	return users, nil
 }
 
-// AddUserToWorkspace adds a user to a workspace
+// AddUserToWorkspace adds the user with the given email to a workspace and
+// returns the user. role is sent as is; see WorkspaceRole for its values, which
+// the client does not check.
+// It sends POST /api/v0/ws/{workspaceID}/users/ with {"email": email, "role": role}.
 func (c *UserClient) AddUserToWorkspace(ctx context.Context, workspaceID, email, role string) (*User, error) {
 	var user User
 	path := c.getWorkspaceUsersURL(workspaceID) + "/"
@@ -108,7 +121,9 @@ func (c *UserClient) AddUserToWorkspace(ctx context.Context, workspaceID, email,
 	return &user, nil
 }
 
-// RemoveWorkspaceUser removes a user from a workspace
+// RemoveWorkspaceUser removes a user from a workspace.
+// It sends DELETE /api/v0/ws/{workspaceID}/users/{userID} with the
+// X-Lup-Action-Type: force header, which is always set.
 func (c *UserClient) RemoveWorkspaceUser(ctx context.Context, workspaceID, userID string) error {
 	path := fmt.Sprintf("%s/%s",
 		c.getWorkspaceUsersURL(workspaceID),
@@ -123,7 +138,11 @@ func (c *UserClient) RemoveWorkspaceUser(ctx context.Context, workspaceID, userI
 	return nil
 }
 
-// UpdateWorkspaceUserRole updates a user's role in a workspace
+// UpdateWorkspaceUserRole changes a user's role in a workspace and returns the
+// updated user.
+// It sends PATCH /api/v0/ws/{workspaceID}/users/{userID} with {"role": role}.
+// It returns an error, without sending a request, when workspaceID or userID is
+// blank or role is not one of the WorkspaceRole values.
 func (c *UserClient) UpdateWorkspaceUserRole(ctx context.Context, workspaceID, userID string, role WorkspaceRole) (*User, error) {
 	if strings.TrimSpace(workspaceID) == "" {
 		return nil, fmt.Errorf("workspaceID cannot be empty")
@@ -155,7 +174,10 @@ func (c *UserClient) UpdateWorkspaceUserRole(ctx context.Context, workspaceID, u
 	return &user, nil
 }
 
-// GetAppUser retrieves an app user by username
+// GetAppUser returns the app user with the given username.
+// It sends GET /api/v0/users/?username={username}, expects a JSON array and
+// returns its first element. It returns a "user not found" error when the array
+// is empty.
 func (c *UserClient) GetAppUser(ctx context.Context, username string) (*User, error) {
 	var users []User
 	path := fmt.Sprintf("%s/?username=%s", c.getAppUsersURL(), url.QueryEscape(username))
@@ -171,7 +193,9 @@ func (c *UserClient) GetAppUser(ctx context.Context, username string) (*User, er
 	return nil, fmt.Errorf("user not found")
 }
 
-// DeleteAppUser removes a user from the app
+// DeleteAppUser deletes an app user.
+// It sends DELETE /api/v0/users/{userID} with the X-Lup-Action-Type: force
+// header, which is always set.
 func (c *UserClient) DeleteAppUser(ctx context.Context, userID string) error {
 	path := fmt.Sprintf("%s/%s", c.getAppUsersURL(), url.PathEscape(userID))
 

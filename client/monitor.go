@@ -7,9 +7,12 @@ import (
 	"net/url"
 )
 
-// Monitor represents a data quality monitor in the Lightup system.
-// Monitors continuously evaluate metrics against defined thresholds and rules
-// to detect data quality issues and trigger alerts when anomalies are found.
+// Monitor is a data quality monitor. A monitor evaluates one metric
+// (Metadata.MetricID) against the rules in Spec and raises incidents when they
+// are broken.
+//
+// The API identifies a monitor by metadata.uuid. UnmarshalJSON copies that value
+// into UUID, so either field can be read after decoding.
 type Monitor struct {
 	UUID     string `json:"uuid,omitempty"` // Unique identifier; filled from metadata.uuid when the API returns it there
 	Metadata struct {
@@ -24,7 +27,8 @@ type Monitor struct {
 }
 
 // UnmarshalJSON decodes a monitor and keeps UUID and Metadata.UUID in step,
-// because the API returns the identifier as metadata.uuid.
+// because the API returns the identifier as metadata.uuid. If only one of them is
+// set, the other is filled from it.
 func (m *Monitor) UnmarshalJSON(data []byte) error {
 	type monitorAlias Monitor
 	var a monitorAlias
@@ -49,49 +53,28 @@ func (m *Monitor) id() string {
 	return m.UUID
 }
 
-// MonitorClient provides methods for managing data quality monitors.
-// It handles all monitor-related operations including creation, configuration,
-// and management of monitoring rules and thresholds.
+// MonitorClient manages data quality monitors in a workspace.
+// Create one with NewMonitorClient.
 type MonitorClient struct {
 	*BaseClient
 }
 
-// NewMonitorClient creates a new monitor client instance.
-// It initializes the client with the provided base client for API communication.
-//
-// Parameters:
-//   - base: The base client containing authentication and HTTP configuration
-//
-// Returns:
-//   - *MonitorClient: A new monitor client ready for API operations
+// NewMonitorClient returns a MonitorClient that sends its requests through base.
 func NewMonitorClient(base *BaseClient) *MonitorClient {
 	return &MonitorClient{
 		BaseClient: base,
 	}
 }
 
-// getMonitorsURL returns the base URL path for monitor API operations within a workspace.
-// This is an internal helper method used to construct API endpoints.
-//
-// Parameters:
-//   - workspaceID: The UUID of the workspace containing the monitors
-//
-// Returns:
-//   - string: The formatted URL path for monitor operations
+// getMonitorsURL returns the path of the monitors collection in a workspace,
+// without a trailing slash.
 func (c *MonitorClient) getMonitorsURL(workspaceID string) string {
 	return fmt.Sprintf("/ws/%s/monitors", url.PathEscape(workspaceID))
 }
 
-// ListMonitors retrieves all data quality monitors within a workspace.
-// This includes all monitors regardless of their status or associated metrics.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout control
-//   - workspaceID: The UUID of the workspace containing the monitors
-//
-// Returns:
-//   - []Monitor: A slice of all monitors in the workspace
-//   - error: Any error encountered during the listing operation
+// ListMonitors returns every monitor in the workspace.
+// It sends GET /api/v1/ws/{workspaceID}/monitors/ and reads the monitors from
+// the "data" field of the response.
 func (c *MonitorClient) ListMonitors(ctx context.Context, workspaceID string) ([]Monitor, error) {
 	var response struct {
 		Data []Monitor `json:"data"`
@@ -106,17 +89,10 @@ func (c *MonitorClient) ListMonitors(ctx context.Context, workspaceID string) ([
 	return response.Data, nil
 }
 
-// GetMonitorByName searches for monitors with the specified name.
-// Monitor names are not unique, so multiple monitors may be returned.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout control
-//   - workspaceID: The UUID of the workspace to search within
-//   - name: The name of the monitor to search for
-//
-// Returns:
-//   - []Monitor: A slice of monitors matching the specified name
-//   - error: Any error encountered during the search operation
+// GetMonitorByName returns the monitors whose name is name. Names are not
+// unique, so the result can hold several monitors.
+// It sends GET /api/v1/ws/{workspaceID}/monitors/?names={name} and expects the
+// response body to be a JSON array.
 func (c *MonitorClient) GetMonitorByName(ctx context.Context, workspaceID, name string) ([]Monitor, error) {
 	var monitors []Monitor
 	path := fmt.Sprintf("%s/?names=%s",
@@ -132,17 +108,9 @@ func (c *MonitorClient) GetMonitorByName(ctx context.Context, workspaceID, name 
 	return monitors, nil
 }
 
-// GetMonitorsByMetric retrieves all monitors associated with a specific metric.
-// This is useful for finding all monitoring rules applied to a particular data quality metric.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout control
-//   - workspaceID: The UUID of the workspace containing the monitors
-//   - metricID: The UUID of the metric to find monitors for
-//
-// Returns:
-//   - []Monitor: A slice of monitors associated with the specified metric
-//   - error: Any error encountered during the retrieval operation
+// GetMonitorsByMetric returns the monitors that evaluate the metric metricID.
+// It sends GET /api/v1/ws/{workspaceID}/monitors/?metric_uuids={metricID} and
+// expects the response body to be a JSON array.
 func (c *MonitorClient) GetMonitorsByMetric(ctx context.Context, workspaceID, metricID string) ([]Monitor, error) {
 	var monitors []Monitor
 	path := fmt.Sprintf("%s/?metric_uuids=%s",
@@ -157,17 +125,9 @@ func (c *MonitorClient) GetMonitorsByMetric(ctx context.Context, workspaceID, me
 	return monitors, nil
 }
 
-// CreateMonitor creates a new data quality monitor with the specified configuration.
-// The monitor will begin evaluating the associated metric according to its rules.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout control
-//   - workspaceID: The UUID of the workspace to create the monitor in
-//   - monitor: The monitor configuration including thresholds and rules
-//
-// Returns:
-//   - *Monitor: The created monitor with generated UUID and server-assigned fields
-//   - error: Any error encountered during monitor creation
+// CreateMonitor creates a monitor from monitor and returns it as the server
+// stored it, including its generated UUID.
+// It sends POST /api/v1/ws/{workspaceID}/monitors/ with monitor as the JSON body.
 func (c *MonitorClient) CreateMonitor(ctx context.Context, workspaceID string, monitor *Monitor) (*Monitor, error) {
 	var created Monitor
 	path := c.getMonitorsURL(workspaceID) + "/"
@@ -180,17 +140,11 @@ func (c *MonitorClient) CreateMonitor(ctx context.Context, workspaceID string, m
 	return &created, nil
 }
 
-// UpdateMonitor modifies an existing monitor's configuration.
-// This allows changing thresholds, rules, and other monitor settings.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout control
-//   - workspaceID: The UUID of the workspace containing the monitor
-//   - monitor: The monitor object with updated configuration
-//
-// Returns:
-//   - *Monitor: The updated monitor as returned by the server
-//   - error: Any error encountered during the update operation
+// UpdateMonitor replaces the configuration of an existing monitor and returns
+// the updated monitor. The monitor is identified by its metadata.uuid, or by UUID
+// when that is empty.
+// It sends PUT /api/v1/ws/{workspaceID}/monitors/{monitorID}. It returns an error,
+// without sending a request, when monitor is nil or has no UUID.
 func (c *MonitorClient) UpdateMonitor(ctx context.Context, workspaceID string, monitor *Monitor) (*Monitor, error) {
 	if monitor == nil || monitor.id() == "" {
 		return nil, fmt.Errorf("monitor UUID cannot be empty")
@@ -209,17 +163,9 @@ func (c *MonitorClient) UpdateMonitor(ctx context.Context, workspaceID string, m
 	return &updated, nil
 }
 
-// GetMonitor retrieves a specific monitor by its unique identifier.
-// This provides complete monitor details including configuration and status.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout control
-//   - workspaceID: The UUID of the workspace containing the monitor
-//   - monitorID: The UUID of the monitor to retrieve
-//
-// Returns:
-//   - *Monitor: The requested monitor with full details
-//   - error: Any error encountered, including monitor not found
+// GetMonitor returns the monitor with the given UUID, including its Status.
+// It sends GET /api/v1/ws/{workspaceID}/monitors/{monitorID}. A missing monitor
+// comes back as the error for the server's non-2xx response.
 func (c *MonitorClient) GetMonitor(ctx context.Context, workspaceID, monitorID string) (*Monitor, error) {
 	var monitor Monitor
 	path := fmt.Sprintf("%s/%s",
@@ -235,18 +181,9 @@ func (c *MonitorClient) GetMonitor(ctx context.Context, workspaceID, monitorID s
 	return &monitor, nil
 }
 
-// DeleteMonitor permanently removes a monitor from the workspace.
-// This stops all monitoring activities for the associated metric rules.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout control
-//   - workspaceID: The UUID of the workspace containing the monitor
-//   - monitorID: The UUID of the monitor to delete
-//
-// Returns:
-//   - error: Any error encountered during monitor deletion
-//
-// Warning: This operation cannot be undone and will stop all monitoring for the specified rules.
+// DeleteMonitor deletes a monitor.
+// It sends DELETE /api/v1/ws/{workspaceID}/monitors/{monitorID}. The deletion
+// cannot be undone.
 func (c *MonitorClient) DeleteMonitor(ctx context.Context, workspaceID, monitorID string) error {
 	path := fmt.Sprintf("%s/%s",
 		c.getMonitorsURL(workspaceID),
@@ -261,17 +198,10 @@ func (c *MonitorClient) DeleteMonitor(ctx context.Context, workspaceID, monitorI
 	return nil
 }
 
-// LastProcessedTimestamp retrieves the timestamp of the last data point processed by a monitor.
-// This is useful for understanding the monitor's current state and data processing progress.
-//
-// Parameters:
-//   - ctx: Context for request cancellation and timeout control
-//   - workspaceID: The UUID of the workspace containing the monitor
-//   - monitorID: The UUID of the monitor to check
-//
-// Returns:
-//   - *float64: The Unix timestamp of the last processed data point, or nil if none
-//   - error: Any error encountered during the retrieval operation
+// LastProcessedTimestamp returns the status.lastSampleTs of a monitor, which is
+// the time of the last sample the monitor processed. It returns nil, with no
+// error, when the monitor has no such value.
+// It fetches the monitor with GetMonitor, so it makes one GET request.
 func (c *MonitorClient) LastProcessedTimestamp(ctx context.Context, workspaceID, monitorID string) (*float64, error) {
 	monitor, err := c.GetMonitor(ctx, workspaceID, monitorID)
 	if err != nil {

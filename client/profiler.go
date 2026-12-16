@@ -6,30 +6,32 @@ import (
 	"net/url"
 )
 
-// ProfilerClient handles operations on profiler configurations
+// ProfilerClient reads and changes profiler settings of a source's schemas and
+// tables. Compare SourceClient, which reaches the same data through the
+// /sources/{sourceID}/profile/ paths. Create one with NewProfilerClient.
 type ProfilerClient struct {
 	*BaseClient
 }
 
-// Schema represents a schema in the profiler
+// Schema is a schema of a source, as listed by the profiler.
 type Schema struct {
 	UUID string `json:"uuid"`
 	Name string `json:"name"`
 }
 
-// SchemaResponse represents the API response for schema operations
+// SchemaResponse is the response envelope for listing schemas: the schemas are in the "data" field.
 type SchemaResponse struct {
 	Data []Schema `json:"data"`
 }
 
-// NewProfilerClient creates a new profiler client
+// NewProfilerClient returns a ProfilerClient that sends its requests through base.
 func NewProfilerClient(base *BaseClient) *ProfilerClient {
 	return &ProfilerClient{
 		BaseClient: base,
 	}
 }
 
-// getProfilerBaseURL returns the base URL for profiler operations
+// getProfilerBaseURL returns the profile path of a source, without a trailing slash.
 func (c *ProfilerClient) getProfilerBaseURL(workspaceID, sourceUUID string) string {
 	return fmt.Sprintf("/ws/%s/sources/%s/profile",
 		url.PathEscape(workspaceID),
@@ -37,7 +39,10 @@ func (c *ProfilerClient) getProfilerBaseURL(workspaceID, sourceUUID string) stri
 	)
 }
 
-// GetSchemaUUIDFromName retrieves the schema UUID based on its name
+// GetSchemaUUIDFromName returns the UUID of the schema called schemaName.
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/schemas and
+// picks the schema with that exact name from the "data" field. It returns an
+// error when no schema has that name.
 func (c *ProfilerClient) GetSchemaUUIDFromName(ctx context.Context, workspaceID, sourceUUID, schemaName string) (string, error) {
 	var response SchemaResponse
 	path := fmt.Sprintf("%s/schemas", c.getProfilerBaseURL(workspaceID, sourceUUID))
@@ -56,7 +61,9 @@ func (c *ProfilerClient) GetSchemaUUIDFromName(ctx context.Context, workspaceID,
 	return "", fmt.Errorf("schema with name %s not found", schemaName)
 }
 
-// GetSchemaProfilerConfig retrieves the profiler configuration for a schema
+// GetSchemaProfilerConfig returns the profiler configuration of a schema, as a
+// map. The "enabled" key says whether profiling is on.
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/schemas/{schemaUUID}/profiler-config.
 func (c *ProfilerClient) GetSchemaProfilerConfig(ctx context.Context, workspaceID, sourceUUID, schemaUUID string) (map[string]interface{}, error) {
 	var config map[string]interface{}
 	path := fmt.Sprintf("%s/schemas/%s/profiler-config",
@@ -72,7 +79,9 @@ func (c *ProfilerClient) GetSchemaProfilerConfig(ctx context.Context, workspaceI
 	return config, nil
 }
 
-// UpdateSchemaProfilerConfig updates the profiler configuration for a schema
+// UpdateSchemaProfilerConfig replaces the profiler configuration of a schema
+// with config and returns the updated configuration.
+// It sends PUT /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/schemas/{schemaUUID}/profiler-config.
 func (c *ProfilerClient) UpdateSchemaProfilerConfig(ctx context.Context, workspaceID, sourceUUID, schemaUUID string, config map[string]interface{}) (map[string]interface{}, error) {
 	var updated map[string]interface{}
 	path := fmt.Sprintf("%s/schemas/%s/profiler-config",
@@ -88,19 +97,24 @@ func (c *ProfilerClient) UpdateSchemaProfilerConfig(ctx context.Context, workspa
 	return updated, nil
 }
 
-// Table represents a table in the profiler
+// Table is a table of a source, as listed by the profiler.
 type Table struct {
 	UUID       string `json:"uuid"`
 	Name       string `json:"name"`
 	SchemaName string `json:"schema_name,omitempty"`
 }
 
-// TableResponse represents the API response for table operations
+// TableResponse is the response envelope for listing tables: the tables are in the "data" field.
 type TableResponse struct {
 	Data []Table `json:"data"`
 }
 
-// GetTableUUIDFromName retrieves the table UUID based on its name
+// GetTableUUIDFromName returns the UUID of the table called tableName. If
+// schemaName is not nil, the table must also be in that schema.
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/tables with
+// the table_names query parameter (and schema_names when schemaName is set), then
+// checks the names again in the client. It returns an error when no table
+// matches.
 func (c *ProfilerClient) GetTableUUIDFromName(ctx context.Context, workspaceID, sourceUUID, tableName string, schemaName *string) (string, error) {
 	var response struct {
 		Data []map[string]interface{} `json:"data"`
@@ -150,7 +164,9 @@ func (c *ProfilerClient) GetTableUUIDFromName(ctx context.Context, workspaceID, 
 	return "", fmt.Errorf("table with name %s not found", tableName)
 }
 
-// GetTableProfilerConfig retrieves the profiler configuration for a table
+// GetTableProfilerConfig returns the profiler configuration of a table, as a
+// map. The "enabled" key says whether profiling is on.
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/tables/{tableUUID}/profiler-config.
 func (c *ProfilerClient) GetTableProfilerConfig(ctx context.Context, workspaceID, sourceUUID, tableUUID string) (map[string]interface{}, error) {
 	var config map[string]interface{}
 	path := fmt.Sprintf("%s/tables/%s/profiler-config",
@@ -166,7 +182,9 @@ func (c *ProfilerClient) GetTableProfilerConfig(ctx context.Context, workspaceID
 	return config, nil
 }
 
-// UpdateTableProfilerConfig updates the profiler configuration for a table
+// UpdateTableProfilerConfig replaces the profiler configuration of a table with
+// config and returns the updated configuration.
+// It sends PUT /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/tables/{tableUUID}/profiler-config.
 func (c *ProfilerClient) UpdateTableProfilerConfig(ctx context.Context, workspaceID, sourceUUID, tableUUID string, config map[string]interface{}) (map[string]interface{}, error) {
 	var updated map[string]interface{}
 	path := fmt.Sprintf("%s/tables/%s/profiler-config",
@@ -182,7 +200,13 @@ func (c *ProfilerClient) UpdateTableProfilerConfig(ctx context.Context, workspac
 	return updated, nil
 }
 
-// ActivateTable enables or disables profiling for a table
+// ActivateTable turns profiling on or off for a table and returns the resulting
+// profiler configuration.
+// It first fetches the table with GetTable and uses its "profilerConfig" key,
+// falling back to GetTableProfilerConfig when that key is missing. If "enabled"
+// already equals enable, it returns the configuration without a PUT request, so
+// calling it twice is safe. Otherwise it sets "enabled" and sends the
+// configuration with UpdateTableProfilerConfig.
 func (c *ProfilerClient) ActivateTable(ctx context.Context, workspaceID, sourceUUID, tableUUID string, enable bool) (map[string]interface{}, error) {
 
 	// First, get the full table object (like Python does)
@@ -215,7 +239,9 @@ func (c *ProfilerClient) ActivateTable(ctx context.Context, workspaceID, sourceU
 	return c.UpdateTableProfilerConfig(ctx, workspaceID, sourceUUID, tableUUID, profilerConfig)
 }
 
-// GetTable retrieves the full table object (including profilerConfig)
+// GetTable returns the full table object as a map, including its
+// "profilerConfig" key.
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/tables/{tableUUID}.
 func (c *ProfilerClient) GetTable(ctx context.Context, workspaceID, sourceUUID, tableUUID string) (map[string]interface{}, error) {
 	var table map[string]interface{}
 	path := fmt.Sprintf("%s/tables/%s",
@@ -231,7 +257,12 @@ func (c *ProfilerClient) GetTable(ctx context.Context, workspaceID, sourceUUID, 
 	return table, nil
 }
 
-// ActivateSchema enables or disables profiling for a schema
+// ActivateSchema turns profiling on or off for a schema and returns the
+// resulting profiler configuration.
+// It fetches the configuration with GetSchemaProfilerConfig. If "enabled"
+// already equals enable, it returns it without a PUT request, so calling it twice
+// is safe. Otherwise it sets "enabled" and sends the configuration with
+// UpdateSchemaProfilerConfig.
 func (c *ProfilerClient) ActivateSchema(ctx context.Context, workspaceID, sourceUUID, schemaUUID string, enable bool) (map[string]interface{}, error) {
 	config, err := c.GetSchemaProfilerConfig(ctx, workspaceID, sourceUUID, schemaUUID)
 	if err != nil {

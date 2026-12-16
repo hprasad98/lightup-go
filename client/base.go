@@ -1,5 +1,3 @@
-// Package client provides HTTP client implementations for the Lightup API.
-// It contains all service clients for interacting with different Lightup endpoints.
 package client
 
 import (
@@ -27,7 +25,8 @@ func sanitizeLogInput(input string) string {
 	return strings.ReplaceAll(strings.ReplaceAll(input, "\n", " "), "\r", " ")
 }
 
-// Credentials represents the authentication credentials
+// Credentials is the layout of a credential file: the refresh token in
+// data.refresh and, optionally, the server URL in data.server.
 type Credentials struct {
 	Data struct {
 		Refresh string `json:"refresh"`
@@ -58,7 +57,11 @@ const (
 // clusterIDPattern matches a single DNS label, as used in app.<cluster>.lightup.ai
 var clusterIDPattern = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$`)
 
-// BaseClient provides common functionality for all API clients
+// BaseClient holds what every service client shares: the server URL, the API
+// version, the credentials and the HTTP client. It signs each request with the
+// access token, refreshes the token once when the server answers 401, and retries
+// failed requests. Create one with NewBaseClient and pass it to the New...Client
+// functions.
 type BaseClient struct {
 	httpClient     *retryablehttp.Client
 	baseURL        string
@@ -135,7 +138,8 @@ func (c *BaseClient) refreshAccessToken(ctx context.Context, stale string) error
 	return nil
 }
 
-// doRequest performs an HTTP request with automatic token refresh
+// doRequest performs a request against the configured API version (v1 by
+// default) with automatic token refresh.
 func (c *BaseClient) doRequest(ctx context.Context, method, path string, body interface{}, result interface{}) error {
 	if ctx == nil {
 		return fmt.Errorf("context cannot be nil")
@@ -149,7 +153,8 @@ func (c *BaseClient) doRequest(ctx context.Context, method, path string, body in
 	return c.doRequestWithForce(ctx, method, path, body, result, false)
 }
 
-// doRequestWithForce performs an HTTP request with optional force parameter
+// doRequestWithForce is doRequest with an optional force flag. When force is
+// true it sets the X-Lup-Action-Type: force header.
 func (c *BaseClient) doRequestWithForce(ctx context.Context, method, path string, body interface{}, result interface{}, force bool) error {
 	return c.send(ctx, c.apiVersion, method, path, body, result, force)
 }
@@ -232,17 +237,19 @@ func (c *BaseClient) send(ctx context.Context, apiVersion, method, path string, 
 	return nil
 }
 
-// ClientOption is a function that configures the base client
+// ClientOption changes a setting of the BaseClient that NewBaseClient builds.
 type ClientOption func(*BaseClient)
 
-// WithRefreshToken sets the refresh token for authentication
+// WithRefreshToken sets the refresh token used to obtain access tokens. A
+// credential file found by NewBaseClient takes precedence over it.
 func WithRefreshToken(token string) ClientOption {
 	return func(c *BaseClient) {
 		c.refreshToken = token
 	}
 }
 
-// WithCredentialPath sets the path to the credential file
+// WithCredentialPath sets the directory searched for *.json credential files. It
+// must be an absolute path. The default is ~/.lightup/credential.
 func WithCredentialPath(path string) ClientOption {
 	return func(c *BaseClient) {
 		c.credentialPath = path
@@ -258,14 +265,18 @@ func WithTokenCachePath(path string) ClientOption {
 	}
 }
 
-// WithBaseURL sets the base URL for the API
+// WithBaseURL sets the server URL, for example https://app.example.com. It must
+// use https, except for loopback hosts. A cluster ID or a credential file can
+// override it.
 func WithBaseURL(url string) ClientOption {
 	return func(c *BaseClient) {
 		c.baseURL = url
 	}
 }
 
-// WithClusterID sets the cluster ID for the API
+// WithClusterID sets the cluster ID, which gives the server URL
+// https://app.{clusterID}.lightup.ai and overrides WithBaseURL. When it is empty,
+// NewBaseClient reads LIGHTUP_CLUSTER_ID.
 func WithClusterID(clusterID string) ClientOption {
 	return func(c *BaseClient) {
 		c.clusterID = clusterID
@@ -280,14 +291,19 @@ func WithTimeout(timeout time.Duration) ClientOption {
 	}
 }
 
-// WithAPIVersion sets the API version
+// WithAPIVersion sets the API version used by most services, for example "v1". The default is DefaultAPIVersion. Health, incidents and users always use v0.
 func WithAPIVersion(apiVersion string) ClientOption {
 	return func(c *BaseClient) {
 		c.apiVersion = apiVersion
 	}
 }
 
-// NewBaseClient creates a new base client with default configuration
+// NewBaseClient builds a BaseClient from the given options.
+// It looks for credentials in the *.json files of the credential directory, then
+// in the file named by LIGHTCTL_CREDENTIAL_PATH, then in the options; without a
+// credential file it also reads LIGHTUP_REFRESH_TOKEN. It returns an error when
+// no refresh token is found or the cluster ID or base URL is invalid. It makes no
+// network request.
 func NewBaseClient(opts ...ClientOption) (*BaseClient, error) {
 	retryClient := retryablehttp.NewClient()
 	retryClient.RetryMax = DefaultRetryMax
@@ -475,7 +491,8 @@ func (c *BaseClient) setCachedToken(token string) error {
 	return os.WriteFile(c.tokenCachePath, []byte(token), 0600)
 }
 
-// WithAccessToken sets the access token for authentication
+// WithAccessToken sets the access token to start with. The client still
+// refreshes it from the refresh token when the server answers 401.
 func WithAccessToken(token string) ClientOption {
 	return func(c *BaseClient) {
 		c.accessToken = token

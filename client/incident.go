@@ -7,7 +7,10 @@ import (
 	"strings"
 )
 
-// IncidentStatus represents the status of an incident
+// IncidentStatus is the numeric state of an incident. Use StatusToString and
+// StringToStatus to convert it to and from its name. The values are
+// IncidentStatusUnviewed (1), IncidentStatusViewed (2), IncidentStatusRejected
+// (3), IncidentStatusSubmitted (4) and IncidentStatusClosed (5).
 type IncidentStatus int
 
 const (
@@ -18,31 +21,36 @@ const (
 	IncidentStatusClosed    IncidentStatus = 5
 )
 
-// IncidentClient handles operations on incidents
+// IncidentClient reads and updates incidents. All its requests use API version
+// v0. Create one with NewIncidentClient.
 type IncidentClient struct {
 	*BaseClient
 }
 
-// Incident represents an incident in the system
+// Incident is an incident raised by a monitor. Metadata holds the details the
+// server returns, as decoded JSON.
 type Incident struct {
 	UUID     string                 `json:"uuid"`
 	Status   IncidentStatus         `json:"status"`
 	Metadata map[string]interface{} `json:"metadata"`
 }
 
-// NewIncidentClient creates a new incident client
+// NewIncidentClient returns an IncidentClient that sends its requests through base.
 func NewIncidentClient(base *BaseClient) *IncidentClient {
 	return &IncidentClient{
 		BaseClient: base,
 	}
 }
 
-// getIncidentsURL returns the base URL for incident operations
+// getIncidentsURL returns the path of the incidents collection in a workspace, without a trailing slash.
 func (c *IncidentClient) getIncidentsURL(workspaceID string) string {
 	return fmt.Sprintf("/ws/%s/incidents", url.PathEscape(workspaceID))
 }
 
-// GetIncidentsOptions contains options for fetching incidents
+// GetIncidentsOptions filters the incidents returned by GetIncidents. A nil
+// field is not sent. StartTS and EndTS are Unix timestamps (start_ts, end_ts);
+// Status is sent as status_list; MonitorID, MetricID and SourceID are sent as
+// monitor_uuids, metric_uuids and source_uuids.
 type GetIncidentsOptions struct {
 	StartTS   *int64
 	EndTS     *int64
@@ -52,7 +60,11 @@ type GetIncidentsOptions struct {
 	SourceID  *string
 }
 
-// GetIncidents retrieves incidents based on the provided options
+// GetIncidents returns the incidents in a workspace that match opts. opts may
+// be nil.
+// It sends GET /api/v0/ws/{workspaceID}/incidents/ with the filters as query
+// parameters, and reads the incidents from the "data" field of the response.
+// It returns an error, without sending a request, when workspaceID is blank.
 func (c *IncidentClient) GetIncidents(ctx context.Context, workspaceID string, opts *GetIncidentsOptions) ([]Incident, error) {
 	if strings.TrimSpace(workspaceID) == "" {
 		return nil, fmt.Errorf("workspaceID cannot be empty")
@@ -99,7 +111,8 @@ func (c *IncidentClient) GetIncidents(ctx context.Context, workspaceID string, o
 	return response.Data, nil
 }
 
-// StatusToString converts an incident status to its string representation
+// StatusToString returns the name of status: "unviewed", "viewed", "rejected",
+// "submitted" or "closed". Any other value gives "unknown".
 func StatusToString(status IncidentStatus) string {
 	switch status {
 	case IncidentStatusUnviewed:
@@ -117,7 +130,9 @@ func StatusToString(status IncidentStatus) string {
 	}
 }
 
-// UpdateIncidentStatus updates the status of an incident
+// UpdateIncidentStatus sets the status of an incident.
+// It sends PATCH /api/v0/ws/{workspaceID}/incidents/{incidentID} with
+// {"status": status}.
 func (c *IncidentClient) UpdateIncidentStatus(ctx context.Context, workspaceID, incidentID string, status IncidentStatus) error {
 	path := fmt.Sprintf("%s/%s", c.getIncidentsURL(workspaceID), url.PathEscape(incidentID))
 	payload := map[string]interface{}{"status": status}
@@ -130,7 +145,10 @@ func (c *IncidentClient) UpdateIncidentStatus(ctx context.Context, workspaceID, 
 	return nil
 }
 
-// UpdateIncidentValidation updates the validation status of an incident
+// UpdateIncidentValidation sets the validation status of an incident.
+// It sends PATCH /api/v0/ws/{workspaceID}/incidents/{incidentID} with
+// {"validation": {"status": validationStatus}}. The client does not check
+// validationStatus; the server decides which values are valid.
 func (c *IncidentClient) UpdateIncidentValidation(ctx context.Context, workspaceID, incidentID, validationStatus string) error {
 	path := fmt.Sprintf("%s/%s", c.getIncidentsURL(workspaceID), url.PathEscape(incidentID))
 	payload := map[string]interface{}{
@@ -145,7 +163,8 @@ func (c *IncidentClient) UpdateIncidentValidation(ctx context.Context, workspace
 	return nil
 }
 
-// StringToStatus converts a string to its incident status representation
+// StringToStatus is the inverse of StatusToString. It returns an error for a
+// name other than "unviewed", "viewed", "rejected", "submitted" or "closed".
 func StringToStatus(status string) (IncidentStatus, error) {
 	switch status {
 	case "unviewed":

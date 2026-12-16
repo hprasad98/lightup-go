@@ -6,7 +6,12 @@ import (
 	"net/url"
 )
 
-// Metric represents a metric in the Lightup platform
+// Metric describes a metric. Current API responses use Metadata, Config and
+// Type; the fields under "Legacy fields" are kept for older payloads.
+//
+// The MetricClient methods return metrics as map[string]interface{} rather than
+// as Metric, so this type is for callers who want to decode or build metrics
+// themselves.
 type Metric struct {
 	Metadata struct {
 		UUID        string `json:"uuid,omitempty"`
@@ -25,24 +30,29 @@ type Metric struct {
 	CreatedAt   int64  `json:"created_at,omitempty"`
 }
 
-// MetricClient handles metric-related operations
+// MetricClient manages metrics in a workspace. Metrics are passed and returned
+// as map[string]interface{}, with the main keys metadata.uuid, metadata.name and
+// config. Create one with NewMetricClient.
 type MetricClient struct {
 	*BaseClient
 }
 
-// NewMetricClient creates a new metric client
+// NewMetricClient returns a MetricClient that sends its requests through base.
 func NewMetricClient(base *BaseClient) *MetricClient {
 	return &MetricClient{
 		BaseClient: base,
 	}
 }
 
-// getMetricsURL returns the base URL for metric operations
+// getMetricsURL returns the path of the metrics collection in a workspace, without a trailing slash.
 func (c *MetricClient) getMetricsURL(workspaceID string) string {
 	return fmt.Sprintf("/ws/%s/metrics", url.PathEscape(workspaceID))
 }
 
-// ListMetrics retrieves all metrics in the workspace
+// ListMetrics returns every metric in the workspace. Each metric is a map with
+// the main keys metadata.uuid, metadata.name and config.
+// It sends GET /api/v1/ws/{workspaceID}/metrics/ and expects the response body to
+// be a JSON array.
 func (c *MetricClient) ListMetrics(ctx context.Context, workspaceID string) ([]map[string]interface{}, error) {
 	var metrics []map[string]interface{}
 	path := c.getMetricsURL(workspaceID) + "/"
@@ -55,7 +65,9 @@ func (c *MetricClient) ListMetrics(ctx context.Context, workspaceID string) ([]m
 	return metrics, nil
 }
 
-// GetMetric retrieves a specific metric by ID
+// GetMetric returns the metric with the given UUID, as a map with the main keys
+// metadata.uuid, metadata.name and config.
+// It sends GET /api/v1/ws/{workspaceID}/metrics/{metricID}.
 func (c *MetricClient) GetMetric(ctx context.Context, workspaceID, metricID string) (map[string]interface{}, error) {
 	var metric map[string]interface{}
 	path := fmt.Sprintf("%s/%s", c.getMetricsURL(workspaceID), url.PathEscape(metricID))
@@ -68,7 +80,11 @@ func (c *MetricClient) GetMetric(ctx context.Context, workspaceID, metricID stri
 	return metric, nil
 }
 
-// GetMetricByName retrieves metrics by name
+// GetMetricByName returns the metrics whose name is name. Names are not unique,
+// so the result can hold several metrics.
+// It lists all metrics with ListMetrics (one GET request) and filters them in the
+// client, matching metadata.name or the older top-level name key. A metric that
+// carries both keys with the same value is returned twice.
 func (c *MetricClient) GetMetricByName(ctx context.Context, workspaceID, name string) ([]map[string]interface{}, error) {
 	metrics, err := c.ListMetrics(ctx, workspaceID)
 	if err != nil {
@@ -91,7 +107,9 @@ func (c *MetricClient) GetMetricByName(ctx context.Context, workspaceID, name st
 	return result, nil
 }
 
-// CreateMetric creates a new metric
+// CreateMetric creates a metric from data and returns it as the server stored
+// it, including metadata.uuid.
+// It sends POST /api/v1/ws/{workspaceID}/metrics/ with data as the JSON body.
 func (c *MetricClient) CreateMetric(ctx context.Context, workspaceID string, data map[string]interface{}) (map[string]interface{}, error) {
 	path := c.getMetricsURL(workspaceID) + "/"
 
@@ -104,7 +122,10 @@ func (c *MetricClient) CreateMetric(ctx context.Context, workspaceID string, dat
 	return createdMetric, nil
 }
 
-// UpdateMetric updates an existing metric
+// UpdateMetric replaces the metric metricID with data and returns the updated
+// metric.
+// It sends PUT /api/v1/ws/{workspaceID}/metrics/{metricID}. If force is true it
+// adds the X-Lup-Action-Type: force header.
 func (c *MetricClient) UpdateMetric(ctx context.Context, workspaceID, metricID string, data map[string]interface{}, force bool) (map[string]interface{}, error) {
 	path := fmt.Sprintf("%s/%s", c.getMetricsURL(workspaceID), url.PathEscape(metricID))
 
@@ -117,7 +138,10 @@ func (c *MetricClient) UpdateMetric(ctx context.Context, workspaceID, metricID s
 	return updatedMetric, nil
 }
 
-// DeleteMetric deletes a metric
+// DeleteMetric deletes the metric metricID.
+// It sends DELETE /api/v1/ws/{workspaceID}/metrics/{metricID}. If force is true it
+// adds the X-Lup-Action-Type: force header, which also removes the monitors that
+// depend on the metric.
 func (c *MetricClient) DeleteMetric(ctx context.Context, workspaceID, metricID string, force bool) error {
 	path := fmt.Sprintf("%s/%s", c.getMetricsURL(workspaceID), url.PathEscape(metricID))
 
@@ -129,7 +153,12 @@ func (c *MetricClient) DeleteMetric(ctx context.Context, workspaceID, metricID s
 	return nil
 }
 
-// CountMetricsUsingTable counts how many metrics are using a specific table
+// CountMetricsUsingTable returns how many metrics read the table tableID of the
+// source sourceID.
+// It lists all metrics with ListMetrics (one GET request) and checks each
+// metric's config: config.sources must contain sourceID, and config.table.id or
+// config.table.table must equal tableID. A metric that matches on both table keys
+// is counted twice.
 func (c *MetricClient) CountMetricsUsingTable(ctx context.Context, workspaceID, sourceID, tableID string) (int, error) {
 	metrics, err := c.ListMetrics(ctx, workspaceID)
 	if err != nil {

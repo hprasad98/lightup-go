@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Route tests for every client method: HTTP method, path, query, body, force header and response decoding.
+- Package overviews for `lightup` and `client`, doc comments on every exported method that name the endpoint, result and errors, and runnable examples shown on pkg.go.dev.
 
 ## [0.1.0] - 2026-12-17
 

@@ -6,7 +6,9 @@ import (
 	"net/url"
 )
 
-// Source represents a data source in the system
+// Source is a data source. Metadata.UUID identifies it in API paths, Spec holds
+// its connection and profiler settings, and Status holds server-reported state.
+// Spec and Status are decoded JSON objects.
 type Source struct {
 	APIVersion string `json:"apiVersion,omitempty"`
 	Type       string `json:"type"`
@@ -21,24 +23,26 @@ type Source struct {
 	Status map[string]interface{} `json:"status,omitempty"`
 }
 
-// SourceClient handles operations on data sources
+// SourceClient manages data sources and their profiled schemas, tables and
+// columns. Create one with NewSourceClient.
 type SourceClient struct {
 	*BaseClient
 }
 
-// NewSourceClient creates a new source client
+// NewSourceClient returns a SourceClient that sends its requests through base.
 func NewSourceClient(base *BaseClient) *SourceClient {
 	return &SourceClient{
 		BaseClient: base,
 	}
 }
 
-// getSourcesURL returns the base URL for source operations
+// getSourcesURL returns the path of the sources collection in a workspace, without a trailing slash.
 func (c *SourceClient) getSourcesURL(workspaceID string) string {
 	return fmt.Sprintf("/ws/%s/sources", url.PathEscape(workspaceID))
 }
 
-// ListSources retrieves all sources in the workspace
+// ListSources returns every source in the workspace.
+// It sends GET /api/v1/ws/{workspaceID}/sources/ and expects the response body to be a JSON array.
 func (c *SourceClient) ListSources(ctx context.Context, workspaceID string) ([]Source, error) {
 	var sources []Source
 	path := c.getSourcesURL(workspaceID) + "/"
@@ -51,7 +55,8 @@ func (c *SourceClient) ListSources(ctx context.Context, workspaceID string) ([]S
 	return sources, nil
 }
 
-// GetSource retrieves a specific source by ID
+// GetSource returns the source with the given UUID.
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceID}.
 func (c *SourceClient) GetSource(ctx context.Context, workspaceID, sourceID string) (*Source, error) {
 	var source Source
 	path := fmt.Sprintf("%s/%s", c.getSourcesURL(workspaceID), url.PathEscape(sourceID))
@@ -64,7 +69,10 @@ func (c *SourceClient) GetSource(ctx context.Context, workspaceID, sourceID stri
 	return &source, nil
 }
 
-// GetSourceByName retrieves sources by name
+// GetSourceByName returns the sources whose metadata.name is name. Names are not
+// unique, so the result can hold several sources.
+// It lists all sources with ListSources (one GET request) and filters them in the
+// client.
 func (c *SourceClient) GetSourceByName(ctx context.Context, workspaceID, name string) ([]Source, error) {
 	sources, err := c.ListSources(ctx, workspaceID)
 	if err != nil {
@@ -81,7 +89,11 @@ func (c *SourceClient) GetSourceByName(ctx context.Context, workspaceID, name st
 	return result, nil
 }
 
-// CreateSource creates a new source
+// CreateSource creates a source and returns it as the server stored it,
+// including metadata.uuid.
+// It sends POST /api/v1/ws/{workspaceID}/sources/ with source as the JSON body. The server answers with an
+// array holding the new source; CreateSource returns its first element, and an
+// error when the array is empty.
 func (c *SourceClient) CreateSource(ctx context.Context, workspaceID string, source *Source) (*Source, error) {
 	path := c.getSourcesURL(workspaceID) + "/"
 
@@ -101,7 +113,9 @@ func (c *SourceClient) CreateSource(ctx context.Context, workspaceID string, sou
 	return &createdSource, nil
 }
 
-// UpdateSource updates an existing source
+// UpdateSource replaces a source and returns the updated source. The source is
+// identified by source.Metadata.UUID.
+// It sends PUT /api/v1/ws/{workspaceID}/sources/{UUID} with source as the JSON body.
 func (c *SourceClient) UpdateSource(ctx context.Context, workspaceID string, source *Source) (*Source, error) {
 	var updated Source
 	path := fmt.Sprintf("%s/%s", c.getSourcesURL(workspaceID), url.PathEscape(source.Metadata.UUID))
@@ -114,7 +128,8 @@ func (c *SourceClient) UpdateSource(ctx context.Context, workspaceID string, sou
 	return &updated, nil
 }
 
-// DeleteSource deletes a source
+// DeleteSource deletes a source.
+// It sends DELETE /api/v1/ws/{workspaceID}/sources/{sourceID}.
 func (c *SourceClient) DeleteSource(ctx context.Context, workspaceID, sourceID string) error {
 	path := fmt.Sprintf("%s/%s", c.getSourcesURL(workspaceID), url.PathEscape(sourceID))
 
@@ -126,7 +141,13 @@ func (c *SourceClient) DeleteSource(ctx context.Context, workspaceID, sourceID s
 	return nil
 }
 
-// ValidateSource validates a source configuration
+// ValidateSource asks the server to check a source configuration without saving
+// it. It returns nil when the server answers 2xx and the error for a non-2xx
+// response.
+// It sends POST /api/v1/ws/{workspaceID}/sources/validate with source as the JSON body.
+//
+// Lightup's reference client calls /sources/inspection instead, so this path has
+// not been verified against a live server.
 func (c *SourceClient) ValidateSource(ctx context.Context, workspaceID string, source *Source) error {
 	path := fmt.Sprintf("%s/validate", c.getSourcesURL(workspaceID))
 
@@ -138,7 +159,13 @@ func (c *SourceClient) ValidateSource(ctx context.Context, workspaceID string, s
 	return nil
 }
 
-// TestSourceConnection tests the connection to a source
+// TestSourceConnection asks the server to test the connection of a saved
+// source. It returns nil when the server answers 2xx and the error for a non-2xx
+// response.
+// It sends POST /api/v1/ws/{workspaceID}/sources/{sourceID}/test with no body.
+//
+// Lightup's reference client uses a different path (/sources/inspection), so this
+// path has not been verified against a live server.
 func (c *SourceClient) TestSourceConnection(ctx context.Context, workspaceID, sourceID string) error {
 	path := fmt.Sprintf("%s/%s/test",
 		c.getSourcesURL(workspaceID),
@@ -153,7 +180,9 @@ func (c *SourceClient) TestSourceConnection(ctx context.Context, workspaceID, so
 	return nil
 }
 
-// ListTables retrieves all tables in a datasource
+// ListTables returns the tables the profiler found in a source, each as a map.
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceID}/profile/tables and reads the tables from the "data"
+// field of the response.
 func (c *SourceClient) ListTables(ctx context.Context, workspaceID, sourceID string) ([]map[string]interface{}, error) {
 	var response struct {
 		Data []map[string]interface{} `json:"data"`
@@ -168,7 +197,9 @@ func (c *SourceClient) ListTables(ctx context.Context, workspaceID, sourceID str
 	return response.Data, nil
 }
 
-// ListSchemas retrieves all schemas in a datasource
+// ListSchemas returns the schemas the profiler found in a source, each as a map.
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceID}/profile/schemas and reads the schemas from the
+// "data" field of the response.
 func (c *SourceClient) ListSchemas(ctx context.Context, workspaceID, sourceID string) ([]map[string]interface{}, error) {
 	var response struct {
 		Data []map[string]interface{} `json:"data"`
@@ -183,7 +214,10 @@ func (c *SourceClient) ListSchemas(ctx context.Context, workspaceID, sourceID st
 	return response.Data, nil
 }
 
-// TriggerSource triggers data collection on all triggered metrics in a datasource
+// TriggerSource starts data collection for all triggered metrics of a source and
+// returns the server's response as a map. data is sent as the JSON body and may
+// be nil.
+// It sends POST /api/v1/ws/{workspaceID}/sources/{sourceID}/trigger.
 func (c *SourceClient) TriggerSource(ctx context.Context, workspaceID, sourceID string, data map[string]interface{}) (map[string]interface{}, error) {
 	var resp map[string]interface{}
 	path := fmt.Sprintf("%s/%s/trigger", c.getSourcesURL(workspaceID), url.PathEscape(sourceID))
@@ -196,7 +230,15 @@ func (c *SourceClient) TriggerSource(ctx context.Context, workspaceID, sourceID 
 	return resp, nil
 }
 
-// ActivateSource enables or disables profiling for a source
+// ActivateSource turns profiling on or off for a source and returns the
+// resulting profiler configuration.
+// It fetches the source with GetSource and reads its spec.profiler object; it
+// returns an error when that object is missing. If "enabled" already equals
+// enable, it returns the object without a PUT request, so calling it twice is
+// safe. Otherwise it sets "enabled" and sends PUT /api/v1/ws/{workspaceID}/sources/{sourceID}/profile/profiler-config.
+//
+// Lightup's reference client reads config.profiler instead of spec.profiler, so
+// this has not been verified against a live server.
 func (c *SourceClient) ActivateSource(ctx context.Context, workspaceID, sourceID string, enable bool) (map[string]interface{}, error) {
 	source, err := c.GetSource(ctx, workspaceID, sourceID)
 	if err != nil {
@@ -229,7 +271,9 @@ func (c *SourceClient) ActivateSource(ctx context.Context, workspaceID, sourceID
 	return updated, nil
 }
 
-// GetColumn retrieves a specific column configuration
+// GetColumn returns the configuration of a column as a map, including its
+// "profilerConfig" key.
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceID}/profile/tables/{tableID}/columns/{columnID}.
 func (c *SourceClient) GetColumn(ctx context.Context, workspaceID, sourceID, tableID, columnID string) (map[string]interface{}, error) {
 	var column map[string]interface{}
 	path := fmt.Sprintf("%s/%s/profile/tables/%s/columns/%s", c.getSourcesURL(workspaceID), url.PathEscape(sourceID), url.PathEscape(tableID), url.PathEscape(columnID))
@@ -242,7 +286,13 @@ func (c *SourceClient) GetColumn(ctx context.Context, workspaceID, sourceID, tab
 	return column, nil
 }
 
-// ActivateColumn enables or disables profiling for a column
+// ActivateColumn turns profiling on or off for a column and returns the
+// resulting profiler configuration.
+// It fetches the column with GetColumn and reads its "profilerConfig" key; it
+// returns an error when that key is missing. If "enabled" already equals enable,
+// it returns the configuration without a PUT request, so calling it twice is
+// safe. Otherwise it sets "enabled" and sends PUT
+// /api/v1/ws/{workspaceID}/sources/{sourceID}/profile/tables/{tableID}/columns/{columnID}/profiler-config.
 func (c *SourceClient) ActivateColumn(ctx context.Context, workspaceID, sourceID, tableID, columnID string, enable bool) (map[string]interface{}, error) {
 	column, err := c.GetColumn(ctx, workspaceID, sourceID, tableID, columnID)
 	if err != nil {
@@ -275,7 +325,9 @@ func (c *SourceClient) ActivateColumn(ctx context.Context, workspaceID, sourceID
 	return updated, nil
 }
 
-// GetSchema retrieves a specific schema configuration by ID
+// GetSchema returns the configuration of a schema as a map, including its
+// "profilerConfig" key.
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceID}/profile/schemas/{schemaID}.
 func (c *SourceClient) GetSchema(ctx context.Context, workspaceID, sourceID, schemaID string) (map[string]interface{}, error) {
 	var schema map[string]interface{}
 	path := fmt.Sprintf("%s/%s/profile/schemas/%s", c.getSourcesURL(workspaceID), url.PathEscape(sourceID), url.PathEscape(schemaID))
@@ -288,7 +340,13 @@ func (c *SourceClient) GetSchema(ctx context.Context, workspaceID, sourceID, sch
 	return schema, nil
 }
 
-// ActivateSchema enables or disables profiling for a schema
+// ActivateSchema turns profiling on or off for a schema and returns the
+// resulting profiler configuration.
+// It fetches the schema with GetSchema and reads its "profilerConfig" key; it
+// returns an error when that key is missing. If "enabled" already equals enable,
+// it returns the configuration without a PUT request, so calling it twice is
+// safe. Otherwise it sets "enabled" and sends PUT
+// /api/v1/ws/{workspaceID}/sources/{sourceID}/profile/schemas/{schemaID}/profiler-config.
 func (c *SourceClient) ActivateSchema(ctx context.Context, workspaceID, sourceID, schemaID string, enable bool) (map[string]interface{}, error) {
 	schema, err := c.GetSchema(ctx, workspaceID, sourceID, schemaID)
 	if err != nil {
@@ -321,7 +379,9 @@ func (c *SourceClient) ActivateSchema(ctx context.Context, workspaceID, sourceID
 	return updated, nil
 }
 
-// GetTable retrieves a specific table configuration by ID
+// GetTable returns the configuration of a table as a map, including its
+// "profilerConfig" key.
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceID}/profile/tables/{tableID}.
 func (c *SourceClient) GetTable(ctx context.Context, workspaceID, sourceID, tableID string) (map[string]interface{}, error) {
 	var table map[string]interface{}
 	path := fmt.Sprintf("%s/%s/profile/tables/%s", c.getSourcesURL(workspaceID), url.PathEscape(sourceID), url.PathEscape(tableID))
@@ -334,7 +394,13 @@ func (c *SourceClient) GetTable(ctx context.Context, workspaceID, sourceID, tabl
 	return table, nil
 }
 
-// ActivateTable enables or disables profiling for a table
+// ActivateTable turns profiling on or off for a table and returns the resulting
+// profiler configuration.
+// It fetches the table with GetTable and reads its "profilerConfig" key; it
+// returns an error when that key is missing. If "enabled" already equals enable,
+// it returns the configuration without a PUT request, so calling it twice is
+// safe. Otherwise it sets "enabled" and sends PUT
+// /api/v1/ws/{workspaceID}/sources/{sourceID}/profile/tables/{tableID}/profiler-config.
 func (c *SourceClient) ActivateTable(ctx context.Context, workspaceID, sourceID, tableID string, enable bool) (map[string]interface{}, error) {
 	table, err := c.GetTable(ctx, workspaceID, sourceID, tableID)
 	if err != nil {
@@ -367,7 +433,9 @@ func (c *SourceClient) ActivateTable(ctx context.Context, workspaceID, sourceID,
 	return updated, nil
 }
 
-// UpdateTableProfilerConfig updates the profiler configuration for a table
+// UpdateTableProfilerConfig replaces the profiler configuration of a table with
+// config and returns the updated configuration.
+// It sends PUT /api/v1/ws/{workspaceID}/sources/{sourceID}/profile/tables/{tableID}/profiler-config.
 func (c *SourceClient) UpdateTableProfilerConfig(ctx context.Context, workspaceID, sourceID, tableID string, config map[string]interface{}) (map[string]interface{}, error) {
 	var updated map[string]interface{}
 	path := fmt.Sprintf("%s/%s/profile/tables/%s/profiler-config", c.getSourcesURL(workspaceID), url.PathEscape(sourceID), url.PathEscape(tableID))
