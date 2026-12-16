@@ -149,7 +149,6 @@ lightup-go/
 ├── doc.go, example_test.go   # package overview and runnable examples
 ├── client/                   # one file per API service; base.go handles auth and retries;
 │                             # *_routes_test.go check every request
-├── util/                     # shared helpers
 ├── examples/                 # runnable examples, one folder each (see examples/README.md)
 ├── scripts/                  # build and check scripts
 ├── docs/
