@@ -5,6 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `MetricClient.UpdateMetric` and `DeleteMetric` with `force` send the `X-Lup-Action-Type: force` header, as lightctl does, instead of a `?force=true` query.
+- `Monitor` decodes its identifier from `metadata.uuid`, so `UpdateMonitor` no longer sends `PUT /monitors/` without an ID; it now returns an error when the monitor has no UUID.
+- `MonitorClient.LastProcessedTimestamp` reads `status.lastSampleTs` from the top level of the monitor, where the API returns it.
+
+### Changed
+
+- `Monitor` has new `Metadata.UUID` and `Status` fields.
+- `ProfilerClient.GetTableUUIDFromName` asks the server for the table with `?table_names=` and `&schema_names=` instead of listing every table.
+
+### Added
+
+- Route tests for every client method: HTTP method, path, query, body, force header and response decoding.
+
 ## [0.1.0] - 2026-12-17
 
 First public release. Earlier versions were never tagged; the changes below are relative to the unreleased code this release started from.

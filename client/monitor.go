@@ -2,6 +2,7 @@ package client
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 )
@@ -10,14 +11,42 @@ import (
 // Monitors continuously evaluate metrics against defined thresholds and rules
 // to detect data quality issues and trigger alerts when anomalies are found.
 type Monitor struct {
-	UUID     string `json:"uuid"` // Unique identifier for the monitor
+	UUID     string `json:"uuid,omitempty"` // Unique identifier; filled from metadata.uuid when the API returns it there
 	Metadata struct {
+		UUID        string            `json:"uuid,omitempty"`        // Unique identifier, where the API returns it
 		Name        string            `json:"name"`                  // Human-readable name of the monitor
 		Description string            `json:"description,omitempty"` // Optional description of the monitor's purpose
 		Labels      map[string]string `json:"labels,omitempty"`      // Key-value pairs for categorization
 		MetricID    string            `json:"metric_id"`             // UUID of the metric this monitor evaluates
 	} `json:"metadata"` // Metadata containing monitor configuration
-	Spec map[string]interface{} `json:"spec"` // Monitor specification including thresholds and rules
+	Spec   map[string]interface{} `json:"spec"`             // Monitor specification including thresholds and rules
+	Status map[string]interface{} `json:"status,omitempty"` // Server-reported state, such as lastSampleTs
+}
+
+// UnmarshalJSON decodes a monitor and keeps UUID and Metadata.UUID in step,
+// because the API returns the identifier as metadata.uuid.
+func (m *Monitor) UnmarshalJSON(data []byte) error {
+	type monitorAlias Monitor
+	var a monitorAlias
+	if err := json.Unmarshal(data, &a); err != nil {
+		return err
+	}
+	if a.UUID == "" {
+		a.UUID = a.Metadata.UUID
+	}
+	if a.Metadata.UUID == "" {
+		a.Metadata.UUID = a.UUID
+	}
+	*m = Monitor(a)
+	return nil
+}
+
+// id returns the monitor's identifier from either field.
+func (m *Monitor) id() string {
+	if m.Metadata.UUID != "" {
+		return m.Metadata.UUID
+	}
+	return m.UUID
 }
 
 // MonitorClient provides methods for managing data quality monitors.
@@ -163,10 +192,13 @@ func (c *MonitorClient) CreateMonitor(ctx context.Context, workspaceID string, m
 //   - *Monitor: The updated monitor as returned by the server
 //   - error: Any error encountered during the update operation
 func (c *MonitorClient) UpdateMonitor(ctx context.Context, workspaceID string, monitor *Monitor) (*Monitor, error) {
+	if monitor == nil || monitor.id() == "" {
+		return nil, fmt.Errorf("monitor UUID cannot be empty")
+	}
 	var updated Monitor
 	path := fmt.Sprintf("%s/%s",
 		c.getMonitorsURL(workspaceID),
-		url.PathEscape(monitor.UUID),
+		url.PathEscape(monitor.id()),
 	)
 
 	err := c.doRequest(ctx, "PUT", path, monitor, &updated)
@@ -246,10 +278,8 @@ func (c *MonitorClient) LastProcessedTimestamp(ctx context.Context, workspaceID,
 		return nil, err
 	}
 
-	if status, ok := monitor.Spec["status"].(map[string]interface{}); ok {
-		if lastSampleTs, ok := status["lastSampleTs"].(float64); ok {
-			return &lastSampleTs, nil
-		}
+	if lastSampleTs, ok := monitor.Status["lastSampleTs"].(float64); ok {
+		return &lastSampleTs, nil
 	}
 
 	return nil, nil
