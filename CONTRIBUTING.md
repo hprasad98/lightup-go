@@ -42,6 +42,9 @@ Run `make vuln` to check for known vulnerabilities; CI runs govulncheck on every
 
 - Follow Go conventions and the existing functional-options pattern.
 - Add or update table-driven tests. Tests must not need real credentials: call `isolateCredentials(t)` and use `httptest`.
+- A new or changed client method needs a case in `client/<service>_routes_test.go` that checks the request it sends and the response it decodes.
+- Write doc comments in [Go doc style](https://go.dev/doc/comment): say which request a method sends, what it returns and when it errors. Add an `Example` function for new user-facing features.
+- After changing exported `client` APIs, regenerate the reference: `go doc -all ./client > docs/reference/client.md`.
 - Never commit tokens, credential files, real hostnames or IDs. Examples read them from environment variables.
 - Update docs in the same change. [AGENTS.md](AGENTS.md#keep-docs-up-to-date) lists which file to update for each kind of change.
 

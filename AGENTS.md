@@ -12,9 +12,10 @@ Module: `github.com/hprasad98/lightup-go`. Minimum Go: the `go` line in [go.mod]
 
 | Path | What lives there |
 |---|---|
-| `lightup.go`, `errors.go` | package `lightup`: `NewClient` and functional options |
+| `lightup.go`, `errors.go`, `doc.go` | package `lightup`: `NewClient`, functional options and the package overview |
 | `SECURITY.md` | how to report a vulnerability |
-| `client/` | one file per API service; `base.go` handles auth, retries and requests |
+| `client/` | one file per API service; `base.go` handles auth, retries and requests; `doc.go` is the package overview; `<service>_routes_test.go` checks every request |
+| `example_test.go`, `client/example_test.go` | runnable `Example` functions shown on pkg.go.dev |
 | `util/` | shared helpers |
 | `examples/<name>/main.go` | runnable examples, one per folder |
 | `docs/guides/`, `docs/reference/` | user docs |
@@ -33,6 +34,7 @@ Full rationale: [docs/decisions/0007-repository-layout.md](docs/decisions/0007-r
 | All hooks | `pre-commit run --all-files` |
 | Vulnerability check | `make vuln` (govulncheck) |
 | Tidy modules | `go mod tidy` |
+| Regenerate the client reference | `go doc -all ./client > docs/reference/client.md` |
 
 Run tests and lint before saying a change is done. Report failures with their output.
 
@@ -43,6 +45,9 @@ Run tests and lint before saying a change is done. Report failures with their ou
 - Tests are table-driven and hermetic: call `isolateCredentials(t)` before building a client, and use `httptest` instead of the real API. See [0004](docs/decisions/0004-hermetic-tests.md).
 - Authentication goes through refresh tokens. Do not add access-token options to `lightup.NewClient` without a new decision record. See [0003](docs/decisions/0003-refresh-token-authentication.md).
 - Do not move Go packages: that changes public import paths.
+- Every client method has a case in `client/<service>_routes_test.go` that checks the HTTP method, path, query, body, force header and response decoding. Take expected paths from Lightup's API reference or lightctl. If the code disagrees and you cannot fix it, add the case with `skip:` and a reason.
+- Doc comments follow [Go doc style](https://go.dev/doc/comment): start with the name, then say in plain sentences which request the method sends, what it returns and when it errors. No "Parameters:"/"Returns:" blocks.
+- Add an `Example` function in an `example_test.go` file for new user-facing features. Examples compile under `go test` but do not call the API.
 
 ## Security
 
@@ -70,7 +75,7 @@ Update docs in the same change as the code. Use this table:
 
 | When you change | Also update |
 |---|---|
-| Public API (`lightup.go`, `client/*.go` exports) | `docs/reference/`, README examples, `CHANGELOG.md` |
+| Public API (`lightup.go`, `client/*.go` exports) | doc comments, `docs/reference/` (regenerate `client.md`), README examples, `CHANGELOG.md` |
 | Behaviour users notice | `CHANGELOG.md` under `## [Unreleased]` |
 | Examples or env variables | `examples/README.md`, `.env.example`, `docs/guides/examples.md` |
 | Folders or files at the top level | README "Project Structure", this file's Layout table, [0007](docs/decisions/0007-repository-layout.md) |

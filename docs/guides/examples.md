@@ -1,5 +1,7 @@
 # Examples
 
+Runnable examples also appear on [pkg.go.dev](https://pkg.go.dev/github.com/hprasad98/lightup-go#pkg-examples), next to the functions they use. Their source is in `example_test.go` and `client/example_test.go`; `go test` compiles them.
+
 ## Basic Usage
 
 ```go
