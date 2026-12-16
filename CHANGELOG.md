@@ -5,11 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Fixed
+## [0.2.0] - 2026-12-17
 
-- `MetricClient.UpdateMetric` and `DeleteMetric` with `force` send the `X-Lup-Action-Type: force` header, as lightctl does, instead of a `?force=true` query.
-- `Monitor` decodes its identifier from `metadata.uuid`, so `UpdateMonitor` no longer sends `PUT /monitors/` without an ID; it now returns an error when the monitor has no UUID.
-- `MonitorClient.LastProcessedTimestamp` reads `status.lastSampleTs` from the top level of the monitor, where the API returns it.
+Breaking changes are listed under **Changed** and **Removed**.
+
+### Added
+
+- Route tests for every client method: HTTP method, path, query, body, force header and response decoding.
+- Package overviews for `lightup` and `client`, doc comments on every exported method that name the endpoint, result and errors, and runnable examples shown on pkg.go.dev.
+- `SECURITY.md`: report vulnerabilities through GitHub private vulnerability reporting.
+- govulncheck in CI and weekly, and Dependabot updates for Go modules, GitHub Actions and pre-commit hooks.
 
 ### Changed
 
@@ -18,12 +23,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Removed
 
-- Unused `util` package (`LightupError`, `CliPrinter`, `FileLoader`, `CheckStatusCode`, `CheckResponse`, `IsRetryableError`). Nothing in the library used it. Copy the code from `v0.1.0` if you relied on it. This also drops the `gopkg.in/yaml.v3` dependency.
+- **Breaking:** unused `util` package (`LightupError`, `CliPrinter`, `FileLoader`, `CheckStatusCode`, `CheckResponse`, `IsRetryableError`). Nothing in the library used it. Copy the code from `v0.1.0` if you relied on it. This also drops the `gopkg.in/yaml.v3` dependency.
 
-### Added
+### Fixed
 
-- Route tests for every client method: HTTP method, path, query, body, force header and response decoding.
-- Package overviews for `lightup` and `client`, doc comments on every exported method that name the endpoint, result and errors, and runnable examples shown on pkg.go.dev.
+- `MetricClient.UpdateMetric` and `DeleteMetric` with `force` send the `X-Lup-Action-Type: force` header, as lightctl does, instead of a `?force=true` query.
+- `Monitor` decodes its identifier from `metadata.uuid`, so `UpdateMonitor` no longer sends `PUT /monitors/` without an ID; it now returns an error when the monitor has no UUID.
+- `MonitorClient.LastProcessedTimestamp` reads `status.lastSampleTs` from the top level of the monitor, where the API returns it.
 
 ## [0.1.0] - 2026-12-17
 
@@ -81,5 +87,6 @@ First public release. Earlier versions were never tagged; the changes below are 
 - `.env.example` uses placeholders only.
 - `.golangci.yml` is a valid golangci-lint v2 config; CI now runs v2.
 
-[Unreleased]: https://github.com/hprasad98/lightup-go/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/hprasad98/lightup-go/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/hprasad98/lightup-go/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/hprasad98/lightup-go/releases/tag/v0.1.0
