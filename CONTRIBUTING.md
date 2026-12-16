@@ -27,6 +27,11 @@ To run examples against a real account, copy `.env.example` to `.env` and fill i
 The hooks run automatically: on commit (formatting, lint, secrets, Markdown, workflows), on the commit message, and on push (tests).
 CI runs the same checks. See [decision 0006](docs/decisions/0006-pre-commit-hooks.md).
 
+## Dependency updates
+
+Dependabot opens one grouped pull request a week for Go modules, GitHub Actions and pre-commit hooks ([decision 0012](docs/decisions/0012-dependabot.md)).
+When it bumps golangci-lint in `.pre-commit-config.yaml`, update `version:` in `.github/workflows/ci.yml` in the same pull request.
+
 ## Code standards
 
 - Follow Go conventions and the existing functional-options pattern.

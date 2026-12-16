@@ -50,7 +50,7 @@ Run tests and lint before saying a change is done. Report failures with their ou
 
 ## Tooling versions to keep in step
 
-- golangci-lint: `version:` in [.github/workflows/ci.yml](.github/workflows/ci.yml) and `rev:` in [.pre-commit-config.yaml](.pre-commit-config.yaml).
+- golangci-lint: `version:` in [.github/workflows/ci.yml](.github/workflows/ci.yml) and `rev:` in [.pre-commit-config.yaml](.pre-commit-config.yaml). Dependabot bumps only the `rev:`; update `version:` in the same pull request.
 - Go minimum: `go.mod`, the CI test matrix and the devcontainer image.
 
 ## Commits and pull requests
