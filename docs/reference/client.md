@@ -220,18 +220,24 @@ type MetricService interface {
     MetricService defines the interface for metric operations
 
 type Monitor struct {
-	UUID     string `json:"uuid"` // Unique identifier for the monitor
+	UUID     string `json:"uuid,omitempty"` // Unique identifier; filled from metadata.uuid when the API returns it there
 	Metadata struct {
+		UUID        string            `json:"uuid,omitempty"`        // Unique identifier, where the API returns it
 		Name        string            `json:"name"`                  // Human-readable name of the monitor
 		Description string            `json:"description,omitempty"` // Optional description of the monitor's purpose
 		Labels      map[string]string `json:"labels,omitempty"`      // Key-value pairs for categorization
 		MetricID    string            `json:"metric_id"`             // UUID of the metric this monitor evaluates
 	} `json:"metadata"` // Metadata containing monitor configuration
-	Spec map[string]interface{} `json:"spec"` // Monitor specification including thresholds and rules
+	Spec   map[string]interface{} `json:"spec"`             // Monitor specification including thresholds and rules
+	Status map[string]interface{} `json:"status,omitempty"` // Server-reported state, such as lastSampleTs
 }
     Monitor represents a data quality monitor in the Lightup system. Monitors
     continuously evaluate metrics against defined thresholds and rules to detect
     data quality issues and trigger alerts when anomalies are found.
+
+func (m *Monitor) UnmarshalJSON(data []byte) error
+    UnmarshalJSON decodes a monitor and keeps UUID and Metadata.UUID in step,
+    because the API returns the identifier as metadata.uuid.
 
 type MonitorClient struct {
 	*BaseClient

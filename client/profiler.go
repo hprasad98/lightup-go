@@ -105,8 +105,13 @@ func (c *ProfilerClient) GetTableUUIDFromName(ctx context.Context, workspaceID, 
 	var response struct {
 		Data []map[string]interface{} `json:"data"`
 	}
-	path := fmt.Sprintf("%s/tables", c.getProfilerBaseURL(workspaceID, sourceUUID))
+	query := url.Values{"table_names": {tableName}}
+	if schemaName != nil {
+		query.Set("schema_names", *schemaName)
+	}
+	path := fmt.Sprintf("%s/tables?%s", c.getProfilerBaseURL(workspaceID, sourceUUID), query.Encode())
 
+	// The server filters by name; the loop below also checks the result.
 	err := c.doRequest(ctx, "GET", path, nil, &response)
 	if err != nil {
 		return "", fmt.Errorf("failed to get tables: %w", err)

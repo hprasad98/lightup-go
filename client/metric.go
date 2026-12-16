@@ -107,12 +107,9 @@ func (c *MetricClient) CreateMetric(ctx context.Context, workspaceID string, dat
 // UpdateMetric updates an existing metric
 func (c *MetricClient) UpdateMetric(ctx context.Context, workspaceID, metricID string, data map[string]interface{}, force bool) (map[string]interface{}, error) {
 	path := fmt.Sprintf("%s/%s", c.getMetricsURL(workspaceID), url.PathEscape(metricID))
-	if force {
-		path += "?force=true"
-	}
 
 	var updatedMetric map[string]interface{}
-	err := c.doRequest(ctx, "PUT", path, data, &updatedMetric)
+	err := c.doRequestWithForce(ctx, "PUT", path, data, &updatedMetric, force)
 	if err != nil {
 		return nil, fmt.Errorf("failed to update metric: %w", err)
 	}
@@ -123,11 +120,8 @@ func (c *MetricClient) UpdateMetric(ctx context.Context, workspaceID, metricID s
 // DeleteMetric deletes a metric
 func (c *MetricClient) DeleteMetric(ctx context.Context, workspaceID, metricID string, force bool) error {
 	path := fmt.Sprintf("%s/%s", c.getMetricsURL(workspaceID), url.PathEscape(metricID))
-	if force {
-		path += "?force=true"
-	}
 
-	err := c.doRequest(ctx, "DELETE", path, nil, nil)
+	err := c.doRequestWithForce(ctx, "DELETE", path, nil, nil, force)
 	if err != nil {
 		return fmt.Errorf("failed to delete metric: %w", err)
 	}
