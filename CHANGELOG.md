@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `SourceClient.GetTriggerStatus` reads the result of a trigger run started with a `userDefinedId`, so you can poll until it completes. It returns nil while the server has no status yet. New `TriggerStatus` type and `TriggerStatusCompleted` constant.
+- `SourceClient.GetTableSchema` and `SourceClient.DeleteTable`.
+- `ProfilerClient.ListSchemas`, `ListTables` (optionally filtered by schema), `ListColumns`, `GetColumnUUIDFromName`, `GetColumnProfilerConfig`, `UpdateColumnProfilerConfig` and `CreateTable`.
+- `UserClient.GetAppUserByID`, `UpdateAppUser` and `UpdateAppUserRole`, and the numeric `User.ID` field they take.
+- `MetricClient.GetTableSamples` previews the rows a metric definition would read.
+- An example for polling a trigger with `GetTriggerStatus`.
+
+These follow the request paths of lightctl and Lightup's Airflow provider and are covered by route tests, but have not been run against a live Lightup server.
+
 ## [0.2.0] - 2026-12-17
 
 Breaking changes are listed under **Changed** and **Removed**.

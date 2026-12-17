@@ -138,7 +138,8 @@ func main() {
 **Pre-1.0 (`v0.x`): the API may still change between minor versions.**
 
 - Request paths are checked against Lightup's API reference and lightctl by tests, but have not been run against a live Lightup server.
-- Some lightctl operations are not implemented yet, such as metric table-samples preview, deleting a profiled table, listing columns, column-level profiler config, and several user-management calls.
+- Every lightctl client operation has a Go method, except the username-based user calls: look the user up with `GetAppUser` and pass its `ID`.
+- Source validation and connection tests call `/sources/validate` and `/sources/{id}/test`, while lightctl uses `/sources/inspection`. This has not been checked against a live server.
 - Bug reports and pull requests are welcome.
 
 ## Project Structure
@@ -178,13 +179,13 @@ Layout rationale: [docs/decisions/0007-repository-layout.md](docs/decisions/0007
 | Service | Description | Key Operations |
 |---------|-------------|----------------|
 | **Workspace** | Workspace management | Create, list, update, delete workspaces |
-| **Source** | Data source operations | Connect databases, test connections, manage catalogs, activate profiling |
-| **Metric** | Data quality metrics | Create, list, update, delete metrics with force option |
+| **Source** | Data source operations | Connect databases, test connections, manage catalogs, activate profiling, trigger runs and read their status |
+| **Metric** | Data quality metrics | Create, list, update, delete metrics with force option; preview table samples |
 | **Monitor** | Monitors on metrics | Create, get, list, update, delete monitors |
 | **Incident** | Data quality incidents | List incidents, update status and validation |
-| **User** | Users and roles | List, add and remove app and workspace users; change workspace roles |
+| **User** | Users and roles | List, add, update and remove app and workspace users; change app and workspace roles |
 | **Datapoint** | Metric data points | Read data points for a metric or monitor |
-| **Profiler** | Data profiling | Enable profiling and read or update profiler configs |
+| **Profiler** | Data profiling | List schemas, tables and columns; enable profiling; read or update profiler configs down to column level |
 | **Healthz** | Health checks | Monitor API and service health |
 
 ## Data Sources

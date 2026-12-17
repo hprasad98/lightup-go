@@ -44,6 +44,6 @@
 //
 // # Stability
 //
-// This module is pre-1.0: the API may change between minor versions. Some
-// lightctl operations are not implemented yet; see the README.
+// This module is pre-1.0: the API may change between minor versions. A few
+// calls differ from lightctl; see the README.
 package lightup
