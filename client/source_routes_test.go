@@ -88,6 +88,27 @@ func TestSourceRoutes(t *testing.T) {
 	}
 
 	cases := []routeCase{
+		{name: "trigger status completed", replies: map[string]string{"GET " + item + "/trigger": `{"triggerStatus":{"status":"completed","incidentsCount":0}}`}, call: sourceCall(func(ctx context.Context, s *SourceClient) (any, error) {
+			return s.GetTriggerStatus(ctx, ws, src, "run-1")
+		}), want: []wantReq{{method: http.MethodGet, uri: item + "/trigger?userDefinedId=run-1"}}, check: func(t *testing.T, got any) {
+			t.Helper()
+			if v := got.(*TriggerStatus); v == nil || v.Status != TriggerStatusCompleted || v.IncidentsCount != 0 {
+				t.Errorf("status = %+v", v)
+			}
+		}},
+		{name: "trigger status missing", replies: map[string]string{"GET " + item + "/trigger": `{}`}, call: sourceCall(func(ctx context.Context, s *SourceClient) (any, error) {
+			return s.GetTriggerStatus(ctx, ws, src, "run-1")
+		}), want: []wantReq{{method: http.MethodGet, uri: item + "/trigger?userDefinedId=run-1"}}, check: func(t *testing.T, got any) {
+			if got.(*TriggerStatus) != nil {
+				t.Errorf("status = %v, want nil", got)
+			}
+		}},
+		{name: "trigger status empty ID", call: sourceCall(func(ctx context.Context, s *SourceClient) (any, error) { return s.GetTriggerStatus(ctx, ws, src, "") }), want: []wantReq{}, wantErr: "user-defined ID cannot be empty"},
+		{name: "get table schema", replies: map[string]string{"GET " + item + "/schema": `{"name":"orders"}`}, call: sourceCall(func(ctx context.Context, s *SourceClient) (any, error) {
+			return s.GetTableSchema(ctx, ws, src, "orders")
+		}), want: []wantReq{{method: http.MethodGet, uri: item + "/schema?table_name=orders"}}, check: wantMap("name", "orders")},
+		{name: "delete table", replies: map[string]string{"DELETE " + prof + "tables/" + tbl: ""}, call: sourceCall(func(ctx context.Context, s *SourceClient) (any, error) { return nil, s.DeleteTable(ctx, ws, src, tbl) }), want: []wantReq{{method: http.MethodDelete, uri: prof + "tables/" + tbl}}},
+
 		{
 			name:    "list sources decodes an array",
 			replies: map[string]string{"GET " + base: `[` + source + `]`},

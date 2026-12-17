@@ -83,3 +83,32 @@ func ExampleProfilerClient_ActivateTable() {
 	}
 	fmt.Println("enabled:", config["enabled"])
 }
+
+func ExampleSourceClient_GetTriggerStatus() {
+	c := newClient()
+	sourceID := "00000000-0000-0000-0000-000000000002"
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	if _, err := c.Source.TriggerSource(ctx, workspaceID, sourceID, map[string]interface{}{"userDefinedId": "run-1"}); err != nil {
+		log.Fatal(err)
+	}
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			log.Print(ctx.Err())
+			return
+		case <-ticker.C:
+			status, err := c.Source.GetTriggerStatus(ctx, workspaceID, sourceID, "run-1")
+			if err != nil {
+				log.Print(err)
+				return
+			}
+			if status != nil && status.Status == client.TriggerStatusCompleted {
+				fmt.Println(status.IncidentsCount)
+				return
+			}
+		}
+	}
+}
