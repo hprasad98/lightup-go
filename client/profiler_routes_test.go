@@ -28,6 +28,15 @@ func TestProfilerRoutes(t *testing.T) {
 			}
 		}
 	}
+	wantListName := func(name string) func(*testing.T, any) {
+		return func(t *testing.T, got any) {
+			t.Helper()
+			items := got.([]map[string]interface{})
+			if len(items) == 0 || items[0]["name"] != name {
+				t.Errorf("result = %v, want first name %q", items, name)
+			}
+		}
+	}
 	schemas := `{"data":[{"uuid":"` + uid(41) + `","name":"staging"},{"uuid":"` + sch + `","name":"public"}]}`
 	tables := `{"data":[` +
 		`{"uuid":"` + uid(21) + `","name":"orders","schema_name":"staging"},` +
@@ -41,6 +50,61 @@ func TestProfilerRoutes(t *testing.T) {
 	}
 
 	runRouteCases(t, []routeCase{
+		{
+			name: "list schemas", replies: map[string]string{"GET " + prof + "schemas": schemas},
+			call: profilerCall(func(ctx context.Context, p *ProfilerClient) (any, error) { return p.ListSchemas(ctx, ws, src) }),
+			want: []wantReq{{method: http.MethodGet, uri: prof + "schemas"}}, check: wantListName("staging"),
+		},
+		{
+			name: "list tables", replies: map[string]string{"GET " + prof + "tables": tables},
+			call: profilerCall(func(ctx context.Context, p *ProfilerClient) (any, error) { return p.ListTables(ctx, ws, src, nil) }),
+			want: []wantReq{{method: http.MethodGet, uri: prof + "tables"}}, check: wantListName("orders"),
+		},
+		{
+			name: "list tables by schema", replies: map[string]string{"GET " + prof + "tables": tables},
+			call: profilerCall(func(ctx context.Context, p *ProfilerClient) (any, error) { return p.ListTables(ctx, ws, src, &sch) }),
+			want: []wantReq{{method: http.MethodGet, uri: prof + "tables?schema_uuids=" + sch}}, check: wantListName("orders"),
+		},
+		{
+			name: "list columns", replies: map[string]string{"GET " + prof + "tables/" + tbl + "/columns": `{"data":[{"name":"orders"}]}`},
+			call: profilerCall(func(ctx context.Context, p *ProfilerClient) (any, error) { return p.ListColumns(ctx, ws, src, tbl) }),
+			want: []wantReq{{method: http.MethodGet, uri: prof + "tables/" + tbl + "/columns"}}, check: wantListName("orders"),
+		},
+		{
+			name: "column uuid found", replies: map[string]string{"GET " + prof + "tables/" + tbl + "/": `{"data":[{"name":"other","uuid":"` + uid(1) + `"},{"name":"orders","uuid":"` + uid(2) + `"}]}`},
+			call: profilerCall(func(ctx context.Context, p *ProfilerClient) (any, error) {
+				return p.GetColumnUUIDFromName(ctx, ws, src, tbl, "orders")
+			}),
+			want: []wantReq{{method: http.MethodGet, uri: prof + "tables/" + tbl + "/?column_names=orders"}}, check: wantString(uid(2)),
+		},
+		{
+			name: "column uuid missing", replies: map[string]string{"GET " + prof + "tables/" + tbl + "/": `{"data":[{"name":"other"}]}`},
+			call: profilerCall(func(ctx context.Context, p *ProfilerClient) (any, error) {
+				return p.GetColumnUUIDFromName(ctx, ws, src, tbl, "orders")
+			}),
+			want: []wantReq{{method: http.MethodGet, uri: prof + "tables/" + tbl + "/?column_names=orders"}}, wantErr: "column with name orders not found",
+		},
+		{
+			name: "get column profiler config", replies: map[string]string{"GET " + prof + "tables/" + tbl + "/columns/" + uid(2) + "/profiler-config": `{"enabled":true}`},
+			call: profilerCall(func(ctx context.Context, p *ProfilerClient) (any, error) {
+				return p.GetColumnProfilerConfig(ctx, ws, src, tbl, uid(2))
+			}),
+			want: []wantReq{{method: http.MethodGet, uri: prof + "tables/" + tbl + "/columns/" + uid(2) + "/profiler-config"}}, check: wantMap("enabled", true),
+		},
+		{
+			name: "update column profiler config", replies: map[string]string{"PUT " + prof + "tables/" + tbl + "/columns/" + uid(2) + "/profiler-config": `{"enabled":true}`},
+			call: profilerCall(func(ctx context.Context, p *ProfilerClient) (any, error) {
+				return p.UpdateColumnProfilerConfig(ctx, ws, src, tbl, uid(2), map[string]interface{}{"enabled": true})
+			}),
+			want: []wantReq{{method: http.MethodPut, uri: prof + "tables/" + tbl + "/columns/" + uid(2) + "/profiler-config", body: `{"enabled":true}`}}, check: wantMap("enabled", true),
+		},
+		{
+			name: "create table", replies: map[string]string{"POST " + prof + "tables": `{"name":"orders"}`},
+			call: profilerCall(func(ctx context.Context, p *ProfilerClient) (any, error) {
+				return p.CreateTable(ctx, ws, src, map[string]interface{}{"name": "orders"})
+			}),
+			want: []wantReq{{method: http.MethodPost, uri: prof + "tables", body: `{"name":"orders"}`}}, check: wantMap("name", "orders"),
+		},
 		{
 			name:    "schema uuid from name lists and filters",
 			replies: map[string]string{"GET " + prof + "schemas": schemas},
