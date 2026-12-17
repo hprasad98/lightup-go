@@ -197,3 +197,14 @@ func (c *MetricClient) CountMetricsUsingTable(ctx context.Context, workspaceID, 
 
 	return count, nil
 }
+
+// GetTableSamples returns a preview of the table rows that a metric definition
+// would read, as a map. data is the metric definition, as for [MetricClient.CreateMetric].
+// It sends POST /api/v1/ws/{workspaceID}/metrics/table-samples-preview.
+func (c *MetricClient) GetTableSamples(ctx context.Context, workspaceID string, data map[string]interface{}) (map[string]interface{}, error) {
+	var result map[string]interface{}
+	if err := c.doRequest(ctx, "POST", c.getMetricsURL(workspaceID)+"/table-samples-preview", data, &result); err != nil {
+		return nil, fmt.Errorf("failed to get table samples: %w", err)
+	}
+	return result, nil
+}

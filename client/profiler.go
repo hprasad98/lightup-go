@@ -39,6 +39,105 @@ func (c *ProfilerClient) getProfilerBaseURL(workspaceID, sourceUUID string) stri
 	)
 }
 
+// ListSchemas returns the schemas the profiler found in a source, each as a map.
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/schemas and reads the schemas from the "data" field of the response.
+func (c *ProfilerClient) ListSchemas(ctx context.Context, workspaceID, sourceUUID string) ([]map[string]interface{}, error) {
+	var response struct {
+		Data []map[string]interface{} `json:"data"`
+	}
+	if err := c.doRequest(ctx, "GET", c.getProfilerBaseURL(workspaceID, sourceUUID)+"/schemas", nil, &response); err != nil {
+		return nil, fmt.Errorf("failed to list schemas: %w", err)
+	}
+	return response.Data, nil
+}
+
+// ListTables returns the tables the profiler found in a source, each as a map.
+// When schemaUUID is not nil, only tables in that schema are returned.
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/tables, adding ?schema_uuids={schemaUUID} when set, and reads
+// the tables from the "data" field of the response.
+func (c *ProfilerClient) ListTables(ctx context.Context, workspaceID, sourceUUID string, schemaUUID *string) ([]map[string]interface{}, error) {
+	var response struct {
+		Data []map[string]interface{} `json:"data"`
+	}
+	path := c.getProfilerBaseURL(workspaceID, sourceUUID) + "/tables"
+	if schemaUUID != nil {
+		path += "?" + (url.Values{"schema_uuids": {*schemaUUID}}).Encode()
+	}
+	if err := c.doRequest(ctx, "GET", path, nil, &response); err != nil {
+		return nil, fmt.Errorf("failed to list tables: %w", err)
+	}
+	return response.Data, nil
+}
+
+// ListColumns returns the columns of a table, each as a map.
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/tables/{tableUUID}/columns and reads the columns from the
+// "data" field of the response.
+func (c *ProfilerClient) ListColumns(ctx context.Context, workspaceID, sourceUUID, tableUUID string) ([]map[string]interface{}, error) {
+	var response struct {
+		Data []map[string]interface{} `json:"data"`
+	}
+	path := fmt.Sprintf("%s/tables/%s/columns", c.getProfilerBaseURL(workspaceID, sourceUUID), url.PathEscape(tableUUID))
+	if err := c.doRequest(ctx, "GET", path, nil, &response); err != nil {
+		return nil, fmt.Errorf("failed to list columns: %w", err)
+	}
+	return response.Data, nil
+}
+
+// GetColumnUUIDFromName returns the UUID of the column called columnName in a table.
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/tables/{tableUUID}/?column_names={columnName}
+// and checks the names again in the client. It returns an error when no column matches.
+func (c *ProfilerClient) GetColumnUUIDFromName(ctx context.Context, workspaceID, sourceUUID, tableUUID, columnName string) (string, error) {
+	var response struct {
+		Data []map[string]interface{} `json:"data"`
+	}
+	path := fmt.Sprintf("%s/tables/%s/?%s", c.getProfilerBaseURL(workspaceID, sourceUUID), url.PathEscape(tableUUID), (url.Values{"column_names": {columnName}}).Encode())
+	if err := c.doRequest(ctx, "GET", path, nil, &response); err != nil {
+		return "", fmt.Errorf("failed to get columns: %w", err)
+	}
+	for _, column := range response.Data {
+		if name, ok := column["name"].(string); ok && name == columnName {
+			uuid, _ := column["uuid"].(string)
+			return uuid, nil
+		}
+	}
+	return "", fmt.Errorf("column with name %s not found", columnName)
+}
+
+// GetColumnProfilerConfig returns the profiler configuration of a column, as a map.
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/tables/{tableUUID}/columns/{columnUUID}/profiler-config.
+func (c *ProfilerClient) GetColumnProfilerConfig(ctx context.Context, workspaceID, sourceUUID, tableUUID, columnUUID string) (map[string]interface{}, error) {
+	var config map[string]interface{}
+	path := fmt.Sprintf("%s/tables/%s/columns/%s/profiler-config", c.getProfilerBaseURL(workspaceID, sourceUUID), url.PathEscape(tableUUID), url.PathEscape(columnUUID))
+	if err := c.doRequest(ctx, "GET", path, nil, &config); err != nil {
+		return nil, fmt.Errorf("failed to get column profiler config: %w", err)
+	}
+	return config, nil
+}
+
+// UpdateColumnProfilerConfig replaces the profiler configuration of a column and
+// returns the configuration the server sends back.
+// It sends PUT /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/tables/{tableUUID}/columns/{columnUUID}/profiler-config
+// with config as the JSON body.
+func (c *ProfilerClient) UpdateColumnProfilerConfig(ctx context.Context, workspaceID, sourceUUID, tableUUID, columnUUID string, config map[string]interface{}) (map[string]interface{}, error) {
+	var updated map[string]interface{}
+	path := fmt.Sprintf("%s/tables/%s/columns/%s/profiler-config", c.getProfilerBaseURL(workspaceID, sourceUUID), url.PathEscape(tableUUID), url.PathEscape(columnUUID))
+	if err := c.doRequest(ctx, "PUT", path, config, &updated); err != nil {
+		return nil, fmt.Errorf("failed to update column profiler config: %w", err)
+	}
+	return updated, nil
+}
+
+// CreateTable adds a table to a source's profile and returns the created table
+// as a map. data is the table definition, sent as the JSON body.
+// It sends POST /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/tables.
+func (c *ProfilerClient) CreateTable(ctx context.Context, workspaceID, sourceUUID string, data map[string]interface{}) (map[string]interface{}, error) {
+	var table map[string]interface{}
+	if err := c.doRequest(ctx, "POST", c.getProfilerBaseURL(workspaceID, sourceUUID)+"/tables", data, &table); err != nil {
+		return nil, fmt.Errorf("failed to create table: %w", err)
+	}
+	return table, nil
+}
+
 // GetSchemaUUIDFromName returns the UUID of the schema called schemaName.
 // It sends GET /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/schemas and
 // picks the schema with that exact name from the "data" field. It returns an

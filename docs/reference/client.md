@@ -39,6 +39,10 @@ const (
 	// DefaultTimeout is the default time limit for one HTTP attempt
 	DefaultTimeout = 30 * time.Second
 )
+const TriggerStatusCompleted = "completed"
+    TriggerStatusCompleted is the [TriggerStatus.Status] of a trigger run that
+    has finished.
+
 
 FUNCTIONS
 
@@ -300,6 +304,12 @@ func (c *MetricClient) GetMetricByName(ctx context.Context, workspaceID, name st
     metadata.name or the older top-level name key. A metric that carries both
     keys with the same value is returned twice.
 
+func (c *MetricClient) GetTableSamples(ctx context.Context, workspaceID string, data map[string]interface{}) (map[string]interface{}, error)
+    GetTableSamples returns a preview of the table rows that a
+    metric definition would read, as a map. data is the metric
+    definition, as for MetricClient.CreateMetric. It sends POST
+    /api/v1/ws/{workspaceID}/metrics/table-samples-preview.
+
 func (c *MetricClient) ListMetrics(ctx context.Context, workspaceID string) ([]map[string]interface{}, error)
     ListMetrics returns every metric in the workspace. Each metric is a map
     with the main keys metadata.uuid, metadata.name and config. It sends GET
@@ -439,6 +449,23 @@ func (c *ProfilerClient) ActivateTable(ctx context.Context, workspaceID, sourceU
     is safe. Otherwise it sets "enabled" and sends the configuration with
     UpdateTableProfilerConfig.
 
+func (c *ProfilerClient) CreateTable(ctx context.Context, workspaceID, sourceUUID string, data map[string]interface{}) (map[string]interface{}, error)
+    CreateTable adds a table to a source's profile and returns the created table
+    as a map. data is the table definition, sent as the JSON body. It sends POST
+    /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/tables.
+
+func (c *ProfilerClient) GetColumnProfilerConfig(ctx context.Context, workspaceID, sourceUUID, tableUUID, columnUUID string) (map[string]interface{}, error)
+    GetColumnProfilerConfig returns the profiler
+    configuration of a column, as a map. It sends GET
+    /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/tables/{tableUUID}/columns/{columnUUID}/profiler-config.
+
+func (c *ProfilerClient) GetColumnUUIDFromName(ctx context.Context, workspaceID, sourceUUID, tableUUID, columnName string) (string, error)
+    GetColumnUUIDFromName returns the UUID of the
+    column called columnName in a table. It sends GET
+    /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/tables/{tableUUID}/?column_names={columnName}
+    and checks the names again in the client. It returns an error when no column
+    matches.
+
 func (c *ProfilerClient) GetSchemaProfilerConfig(ctx context.Context, workspaceID, sourceUUID, schemaUUID string) (map[string]interface{}, error)
     GetSchemaProfilerConfig returns the profiler configuration of a schema,
     as a map. The "enabled" key says whether profiling is on. It sends GET
@@ -467,6 +494,30 @@ func (c *ProfilerClient) GetTableUUIDFromName(ctx context.Context, workspaceID, 
     table_names query parameter (and schema_names when schemaName is set),
     then checks the names again in the client. It returns an error when no table
     matches.
+
+func (c *ProfilerClient) ListColumns(ctx context.Context, workspaceID, sourceUUID, tableUUID string) ([]map[string]interface{}, error)
+    ListColumns returns the columns of a table, each as a map. It sends GET
+    /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/tables/{tableUUID}/columns
+    and reads the columns from the "data" field of the response.
+
+func (c *ProfilerClient) ListSchemas(ctx context.Context, workspaceID, sourceUUID string) ([]map[string]interface{}, error)
+    ListSchemas returns the schemas the profiler
+    found in a source, each as a map. It sends GET
+    /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/schemas and reads the
+    schemas from the "data" field of the response.
+
+func (c *ProfilerClient) ListTables(ctx context.Context, workspaceID, sourceUUID string, schemaUUID *string) ([]map[string]interface{}, error)
+    ListTables returns the tables the profiler found in a source, each as a map.
+    When schemaUUID is not nil, only tables in that schema are returned.
+    It sends GET /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/tables,
+    adding ?schema_uuids={schemaUUID} when set, and reads the tables from the
+    "data" field of the response.
+
+func (c *ProfilerClient) UpdateColumnProfilerConfig(ctx context.Context, workspaceID, sourceUUID, tableUUID, columnUUID string, config map[string]interface{}) (map[string]interface{}, error)
+    UpdateColumnProfilerConfig replaces the profiler configuration of a
+    column and returns the configuration the server sends back. It sends PUT
+    /api/v1/ws/{workspaceID}/sources/{sourceUUID}/profile/tables/{tableUUID}/columns/{columnUUID}/profiler-config
+    with config as the JSON body.
 
 func (c *ProfilerClient) UpdateSchemaProfilerConfig(ctx context.Context, workspaceID, sourceUUID, schemaUUID string, config map[string]interface{}) (map[string]interface{}, error)
     UpdateSchemaProfilerConfig replaces the profiler configuration of a
@@ -566,6 +617,10 @@ func (c *SourceClient) DeleteSource(ctx context.Context, workspaceID, sourceID s
     DeleteSource deletes a source. It sends DELETE
     /api/v1/ws/{workspaceID}/sources/{sourceID}.
 
+func (c *SourceClient) DeleteTable(ctx context.Context, workspaceID, sourceID, tableID string) error
+    DeleteTable deletes a table from a source's profile. It sends DELETE
+    /api/v1/ws/{workspaceID}/sources/{sourceID}/profile/tables/{tableID}.
+
 func (c *SourceClient) GetColumn(ctx context.Context, workspaceID, sourceID, tableID, columnID string) (map[string]interface{}, error)
     GetColumn returns the configuration of a column as a map,
     including its "profilerConfig" key. It sends GET
@@ -589,6 +644,20 @@ func (c *SourceClient) GetTable(ctx context.Context, workspaceID, sourceID, tabl
     GetTable returns the configuration of a table as a map,
     including its "profilerConfig" key. It sends GET
     /api/v1/ws/{workspaceID}/sources/{sourceID}/profile/tables/{tableID}.
+
+func (c *SourceClient) GetTableSchema(ctx context.Context, workspaceID, sourceID, tableName string) (map[string]interface{}, error)
+    GetTableSchema returns the schema of a
+    table in a source, as a map. It sends GET
+    /api/v1/ws/{workspaceID}/sources/{sourceID}/schema?table_name={tableName}.
+
+func (c *SourceClient) GetTriggerStatus(ctx context.Context, workspaceID, sourceID, userDefinedID string) (*TriggerStatus, error)
+    GetTriggerStatus returns the status of the trigger run that was started
+    with the given userDefinedId (see SourceClient.TriggerSource). It sends GET
+    /api/v1/ws/{workspaceID}/sources/{sourceID}/trigger?userDefinedId={userDefinedID}
+    and reads the "triggerStatus" field of the response. It returns nil and no
+    error while the server has no status for the run yet, so callers can poll
+    it. It returns an error, without sending a request, when userDefinedID is
+    empty.
 
 func (c *SourceClient) ListSchemas(ctx context.Context, workspaceID, sourceID string) ([]map[string]interface{}, error)
     ListSchemas returns the schemas the profiler
@@ -653,7 +722,17 @@ type TableResponse struct {
     TableResponse is the response envelope for listing tables: the tables are in
     the "data" field.
 
+type TriggerStatus struct {
+	Status         string `json:"status"`
+	IncidentsCount int    `json:"incidentsCount"`
+}
+    TriggerStatus is the result of a source trigger, as
+    SourceClient.GetTriggerStatus returns it. Status is "completed" once the run
+    has finished; IncidentsCount is the number of incidents the run raised.
+
 type User struct {
+	// ID is the numeric ID the by-ID methods take.
+	ID    int64  `json:"id,omitempty"`
 	UUID  string `json:"uuid"`
 	Email string `json:"email"`
 	Role  string `json:"role"`
@@ -691,6 +770,11 @@ func (c *UserClient) GetAppUser(ctx context.Context, username string) (*User, er
     /api/v0/users/?username={username}, expects a JSON array and returns its
     first element. It returns a "user not found" error when the array is empty.
 
+func (c *UserClient) GetAppUserByID(ctx context.Context, userID string) (*User, error)
+    GetAppUserByID returns the app user with the given numeric ID. It sends GET
+    /api/v0/users/{userID} and decodes one User object. It returns an error,
+    without sending a request, when userID is empty.
+
 func (c *UserClient) ListAppUsers(ctx context.Context) ([]User, error)
     ListAppUsers returns all app users. It sends GET /api/v0/users/ and expects
     the response body to be a JSON array.
@@ -704,6 +788,18 @@ func (c *UserClient) RemoveWorkspaceUser(ctx context.Context, workspaceID, userI
     RemoveWorkspaceUser removes a user from a workspace. It sends DELETE
     /api/v0/ws/{workspaceID}/users/{userID} with the X-Lup-Action-Type: force
     header, which is always set.
+
+func (c *UserClient) UpdateAppUser(ctx context.Context, userID string, fields map[string]interface{}) (*User, error)
+    UpdateAppUser updates an app user's fields and returns the updated user.
+    It sends PATCH /api/v0/users/{userID} with fields as the JSON body and
+    decodes one User object. It returns an error, without sending a request,
+    when userID is empty.
+
+func (c *UserClient) UpdateAppUserRole(ctx context.Context, userID string, role AppRole) (*User, error)
+    UpdateAppUserRole changes an app user's role and returns the updated user.
+    It sends PATCH /api/v0/users/{userID} with {"role": role}. It returns an
+    error, without sending a request, when userID is empty or role is not one of
+    AppRoleAdmin, AppRoleEditor, or AppRoleViewer.
 
 func (c *UserClient) UpdateWorkspaceUserRole(ctx context.Context, workspaceID, userID string, role WorkspaceRole) (*User, error)
     UpdateWorkspaceUserRole changes a user's role in a workspace and returns
