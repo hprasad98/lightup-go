@@ -29,3 +29,4 @@ Records are public. Leave out personal details, employer or customer names, host
 | [0011](0011-auth-and-transport-hardening.md) | Per-server token cache, https-only base URLs, default timeout | Accepted | 2026-12-16 |
 | [0012](0012-dependabot.md) | Dependabot for Go modules, Actions and pre-commit hooks | Accepted | 2026-12-17 |
 | [0013](0013-security-baseline.md) | Security baseline: branch ruleset, private reporting, govulncheck, CodeQL | Accepted | 2026-12-17 |
+| [0014](0014-lightctl-endpoint-coverage.md) | Shape of the endpoints added from lightctl | Accepted | 2026-12-17 |
