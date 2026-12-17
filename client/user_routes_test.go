@@ -9,15 +9,15 @@ import (
 func TestUserRoutes(t *testing.T) {
 	ws, u1 := testWorkspaceID, uid(41)
 	wsUsers := "/api/v0/ws/" + ws + "/users/"
-	user := `{"uuid":"` + u1 + `","email":"user@example.com","role":"viewer"}`
+	user := `{"id":7,"uuid":"` + u1 + `","email":"user@example.com","role":"viewer"}`
 	userCall := func(f func(ctx context.Context, u *UserClient) (any, error)) func(context.Context, *BaseClient) (any, error) {
 		return func(ctx context.Context, c *BaseClient) (any, error) { return f(ctx, NewUserClient(c)) }
 	}
 	wantUser := func(role string) func(*testing.T, any) {
 		return func(t *testing.T, got any) {
 			t.Helper()
-			if u := got.(*User); u.UUID != u1 || u.Email != "user@example.com" || u.Role != role {
-				t.Errorf("user = %+v, want uuid %s, email and role %s", u, u1, role)
+			if u := got.(*User); u.ID != 7 || u.UUID != u1 || u.Email != "user@example.com" || u.Role != role {
+				t.Errorf("user = %+v, want id 7, uuid %s, email and role %s", u, u1, role)
 			}
 		}
 	}
@@ -58,6 +58,50 @@ func TestUserRoutes(t *testing.T) {
 			call:    userCall(func(ctx context.Context, u *UserClient) (any, error) { return u.GetAppUser(ctx, "nobody@example.com") }),
 			want:    []wantReq{{method: http.MethodGet, uri: "/api/v0/users/?username=nobody%40example.com"}},
 			wantErr: "user not found",
+		},
+		{
+			name:    "get app user by ID decodes a user",
+			replies: map[string]string{"GET /api/v0/users/7": user},
+			call:    userCall(func(ctx context.Context, u *UserClient) (any, error) { return u.GetAppUserByID(ctx, "7") }),
+			want:    []wantReq{{method: http.MethodGet, uri: "/api/v0/users/7"}},
+			check:   wantUser("viewer"),
+		},
+		{
+			name: "get app user by ID rejects an empty userID",
+			call: userCall(func(ctx context.Context, u *UserClient) (any, error) {
+				return u.GetAppUserByID(ctx, "")
+			}),
+			wantErr: "user ID cannot be empty",
+		},
+		{
+			name:    "update app user patches fields and decodes a user",
+			replies: map[string]string{"PATCH /api/v0/users/7": user},
+			call: userCall(func(ctx context.Context, u *UserClient) (any, error) {
+				return u.UpdateAppUser(ctx, "7", map[string]interface{}{"is_active": false})
+			}),
+			want:  []wantReq{{method: http.MethodPatch, uri: "/api/v0/users/7", body: `{"is_active":false}`}},
+			check: wantUser("viewer"),
+		},
+		{
+			name: "update app user rejects an empty userID",
+			call: userCall(func(ctx context.Context, u *UserClient) (any, error) {
+				return u.UpdateAppUser(ctx, "", map[string]interface{}{"is_active": false})
+			}),
+			wantErr: "user ID cannot be empty",
+		},
+		{
+			name: "update app user role rejects an empty userID",
+			call: userCall(func(ctx context.Context, u *UserClient) (any, error) {
+				return u.UpdateAppUserRole(ctx, "", AppRoleEditor)
+			}),
+			wantErr: "user ID cannot be empty",
+		},
+		{
+			name: "update app user role rejects an invalid role",
+			call: userCall(func(ctx context.Context, u *UserClient) (any, error) {
+				return u.UpdateAppUserRole(ctx, "7", AppRole("owner"))
+			}),
+			wantErr: "invalid app role",
 		},
 		{
 			name:    "list workspace users",
@@ -136,6 +180,17 @@ func TestUserRoutes(t *testing.T) {
 				return u.UpdateWorkspaceUserRole(ctx, ws, "42", role)
 			}),
 			want: []wantReq{{method: http.MethodPatch, uri: wsUsers + "42", body: `{"role":"` + string(role) + `"}`}},
+		})
+	}
+	for _, role := range []AppRole{AppRoleAdmin, AppRoleEditor, AppRoleViewer} {
+		cases = append(cases, routeCase{
+			name:    "update app user role sends " + string(role),
+			replies: map[string]string{"PATCH /api/v0/users/7": user},
+			call: userCall(func(ctx context.Context, u *UserClient) (any, error) {
+				return u.UpdateAppUserRole(ctx, "7", role)
+			}),
+			want:  []wantReq{{method: http.MethodPatch, uri: "/api/v0/users/7", body: `{"role":"` + string(role) + `"}`}},
+			check: wantUser("viewer"),
 		})
 	}
 	runRouteCases(t, cases)

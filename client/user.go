@@ -30,6 +30,8 @@ const (
 
 // User is a user as the API returns it. Role is the role name, for example "viewer".
 type User struct {
+	// ID is the numeric ID the by-ID methods take.
+	ID    int64  `json:"id,omitempty"`
 	UUID  string `json:"uuid"`
 	Email string `json:"email"`
 	Role  string `json:"role"`
@@ -205,4 +207,58 @@ func (c *UserClient) DeleteAppUser(ctx context.Context, userID string) error {
 	}
 
 	return nil
+}
+
+// GetAppUserByID returns the app user with the given numeric ID.
+// It sends GET /api/v0/users/{userID} and decodes one User object.
+// It returns an error, without sending a request, when userID is empty.
+func (c *UserClient) GetAppUserByID(ctx context.Context, userID string) (*User, error) {
+	if strings.TrimSpace(userID) == "" {
+		return nil, fmt.Errorf("user ID cannot be empty")
+	}
+
+	var user User
+	path := fmt.Sprintf("%s/%s", c.getAppUsersURL(), url.PathEscape(userID))
+
+	err := c.doV0Request(ctx, "GET", path, nil, &user, false)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get app user: %w", err)
+	}
+
+	return &user, nil
+}
+
+// UpdateAppUser updates an app user's fields and returns the updated user.
+// It sends PATCH /api/v0/users/{userID} with fields as the JSON body and decodes
+// one User object.
+// It returns an error, without sending a request, when userID is empty.
+func (c *UserClient) UpdateAppUser(ctx context.Context, userID string, fields map[string]interface{}) (*User, error) {
+	if strings.TrimSpace(userID) == "" {
+		return nil, fmt.Errorf("user ID cannot be empty")
+	}
+
+	var user User
+	path := fmt.Sprintf("%s/%s", c.getAppUsersURL(), url.PathEscape(userID))
+
+	err := c.doV0Request(ctx, "PATCH", path, fields, &user, false)
+	if err != nil {
+		return nil, fmt.Errorf("failed to update app user: %w", err)
+	}
+
+	return &user, nil
+}
+
+// UpdateAppUserRole changes an app user's role and returns the updated user.
+// It sends PATCH /api/v0/users/{userID} with {"role": role}.
+// It returns an error, without sending a request, when userID is empty or role
+// is not one of AppRoleAdmin, AppRoleEditor, or AppRoleViewer.
+func (c *UserClient) UpdateAppUserRole(ctx context.Context, userID string, role AppRole) (*User, error) {
+	if strings.TrimSpace(userID) == "" {
+		return nil, fmt.Errorf("user ID cannot be empty")
+	}
+	if role != AppRoleAdmin && role != AppRoleEditor && role != AppRoleViewer {
+		return nil, fmt.Errorf("invalid app role %q", role)
+	}
+
+	return c.UpdateAppUser(ctx, userID, map[string]interface{}{"role": string(role)})
 }
