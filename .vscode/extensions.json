@@ -1,9 +1,7 @@
 {
   "recommendations": [
-    "golang.go",
     "ms-vscode.vscode-json",
     "ms-vscode.makefile-tools",
-    "davidanson.vscode-markdownlint",
-    "gruntfuggly.todo-tree"
+    "davidanson.vscode-markdownlint"
   ]
 }
