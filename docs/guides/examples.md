@@ -69,6 +69,20 @@ metric := &client.Metric{
 created, err := client.Metric.CreateMetric(ctx, "workspace-id", metric)
 ```
 
+## Trigger a Source and Wait for the Result
+
+```go
+_, err := client.Source.TriggerSource(ctx, "workspace-id", "source-id", map[string]interface{}{
+    "tableUuids":    []string{"table-id"},
+    "userDefinedId": "run-1",
+})
+
+// Returns nil while the server has no status for the run yet, so poll it.
+status, err := client.Source.GetTriggerStatus(ctx, "workspace-id", "source-id", "run-1")
+```
+
+Full programs: [trigger_status](../../examples/trigger_status/main.go), [column_profiling](../../examples/column_profiling/main.go) and [app_users](../../examples/app_users/main.go).
+
 ## Error Handling
 
 ```go

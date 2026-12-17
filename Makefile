@@ -75,12 +75,18 @@ deps:
 examples:
 	@echo "Building examples..."
 ifeq ($(OS),Windows_NT)
+	-@if exist examples\app_users go build ./examples/app_users
+	-@if exist examples\column_profiling go build ./examples/column_profiling
+	-@if exist examples\trigger_status go build ./examples/trigger_status
 	-@if exist examples\basic_usage go build ./examples/basic_usage
 	-@if exist examples\complete_usage go build ./examples/complete_usage
 	-@if exist examples\datasources go build ./examples/datasources
 	-@if exist examples\metrics go build ./examples/metrics
 	-@if exist examples\workspace_crud go build ./examples/workspace_crud
 else
+	-@if [ -d "examples/app_users" ]; then go build ./examples/app_users; fi
+	-@if [ -d "examples/column_profiling" ]; then go build ./examples/column_profiling; fi
+	-@if [ -d "examples/trigger_status" ]; then go build ./examples/trigger_status; fi
 	-@if [ -d "examples/basic_usage" ]; then go build ./examples/basic_usage; fi
 	-@if [ -d "examples/complete_usage" ]; then go build ./examples/complete_usage; fi
 	-@if [ -d "examples/datasources" ]; then go build ./examples/datasources; fi
