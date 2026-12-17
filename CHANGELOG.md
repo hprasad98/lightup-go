@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Runnable examples: `trigger_status` (trigger a source and poll for the result), `column_profiling` and `app_users`.
+- Code of conduct, and issue forms for bugs and feature requests.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added

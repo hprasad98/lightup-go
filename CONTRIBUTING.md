@@ -1,5 +1,7 @@
 # Contributing Guide
 
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Development setup
 
 Requirements: Go (the library supports the version in [go.mod](go.mod); the hooks need 1.24.11 or newer), Python 3 for pre-commit, and Node.js for the Markdown linter.
@@ -36,7 +38,7 @@ When it bumps golangci-lint in `.pre-commit-config.yaml`, update `version:` in `
 ## Security
 
 Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
-Run `make vuln` to check for known vulnerabilities; CI runs govulncheck on every pull request and weekly.
+Run `make vuln` to check for known vulnerabilities; CI runs govulncheck on every pull request and weekly. govulncheck and CodeQL must pass before a merge; see [decision 0015](docs/decisions/0015-required-security-checks.md).
 
 ## Code standards
 

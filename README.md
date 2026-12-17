@@ -157,9 +157,9 @@ lightup-go/
 │   ├── reference/            # API reference
 │   ├── decisions/            # why the project is set up this way
 │   └── archive/              # old reports, not maintained
-├── .github/                  # CI and security workflows, Dependabot, CODEOWNERS, PR template
+├── .github/                  # CI and security workflows, Dependabot, CODEOWNERS, issue and PR templates
 ├── AGENTS.md, CLAUDE.md      # instructions for AI coding agents
-├── CONTRIBUTING.md, CHANGELOG.md, SECURITY.md
+├── CONTRIBUTING.md, CODE_OF_CONDUCT.md, CHANGELOG.md, SECURITY.md
 └── LICENSE, NOTICE
 ```
 

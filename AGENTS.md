@@ -14,6 +14,7 @@ Module: `github.com/hprasad98/lightup-go`. Minimum Go: the `go` line in [go.mod]
 |---|---|
 | `lightup.go`, `errors.go`, `doc.go` | package `lightup`: `NewClient`, functional options and the package overview |
 | `SECURITY.md` | how to report a vulnerability |
+| `CODE_OF_CONDUCT.md`, `.github/ISSUE_TEMPLATE/` | community rules and issue forms |
 | `client/` | one file per API service; `base.go` handles auth, retries and requests; `doc.go` is the package overview; `<service>_routes_test.go` checks every request |
 | `example_test.go`, `client/example_test.go` | runnable `Example` functions shown on pkg.go.dev |
 | `examples/<name>/main.go` | runnable examples, one per folder |

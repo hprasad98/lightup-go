@@ -37,7 +37,7 @@ block every change.
   merge only with green CI.
 - When a CI job is renamed, update the ruleset's required checks too, or merges
   will wait for a check that never runs.
-- govulncheck and CodeQL are not required checks yet. Add them to the ruleset
-  once they have run cleanly for a while.
+- govulncheck and CodeQL were not required at first. They are since
+  [0015](0015-required-security-checks.md).
 - The weekly govulncheck run can fail without a code change when a new
   advisory affects a dependency; that is its purpose.

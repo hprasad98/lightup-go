@@ -9,7 +9,10 @@ This directory contains examples demonstrating how to use the Lightup Go SDK.
    ```bash
    LIGHTUP_REFRESH_TOKEN=your-refresh-token
    LIGHTUP_CLUSTER_ID=your-cluster-id      # builds https://app.<cluster>.lightup.ai
-   LIGHTCTL_WORKSPACE=your-workspace-name  # optional, used by basic_usage and complete_usage
+   LIGHTCTL_WORKSPACE=your-workspace-name  # optional for basic_usage and complete_usage
+   LIGHTUP_SOURCE_NAME=your-source-name    # trigger_status, column_profiling
+   LIGHTUP_TABLE_NAME=your-table-name      # trigger_status, column_profiling
+   LIGHTUP_USER_EMAIL=user@example.com     # app_users
    DATABRICKS_TOKEN=your-databricks-token
    DATABRICKS_WORKSPACE_URL=your-workspace-url
    DATABRICKS_HTTP_PATH=your-http-path
@@ -143,6 +146,39 @@ Activate profiling for specific tables in a datasource.
 
 ```bash
 cd activate_table
+go run main.go
+```
+
+### Trigger Status
+
+**Location**: `trigger_status/`
+
+Trigger a source for one table, then poll until the run completes and print its incident count. This starts data collection on the source. Needs `LIGHTCTL_WORKSPACE`, `LIGHTUP_SOURCE_NAME` and `LIGHTUP_TABLE_NAME`.
+
+```bash
+cd trigger_status
+go run main.go
+```
+
+### Column Profiling
+
+**Location**: `column_profiling/`
+
+List a table's columns and show which ones have profiling enabled. Read-only. Needs `LIGHTCTL_WORKSPACE`, `LIGHTUP_SOURCE_NAME` and `LIGHTUP_TABLE_NAME`.
+
+```bash
+cd column_profiling
+go run main.go
+```
+
+### App Users
+
+**Location**: `app_users/`
+
+Look up an app user by email, then by numeric ID. Read-only. Needs `LIGHTUP_USER_EMAIL`.
+
+```bash
+cd app_users
 go run main.go
 ```
 
