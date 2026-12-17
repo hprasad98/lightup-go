@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
 ### Added
 
 - `SourceClient.GetTriggerStatus` reads the result of a trigger run started with a `userDefinedId`, so you can poll until it completes. It returns nil while the server has no status yet. New `TriggerStatus` type and `TriggerStatusCompleted` constant.
@@ -98,6 +100,7 @@ First public release. Earlier versions were never tagged; the changes below are 
 - `.env.example` uses placeholders only.
 - `.golangci.yml` is a valid golangci-lint v2 config; CI now runs v2.
 
-[Unreleased]: https://github.com/hprasad98/lightup-go/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/hprasad98/lightup-go/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/hprasad98/lightup-go/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/hprasad98/lightup-go/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/hprasad98/lightup-go/releases/tag/v0.1.0
