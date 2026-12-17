@@ -447,3 +447,55 @@ func (c *SourceClient) UpdateTableProfilerConfig(ctx context.Context, workspaceI
 
 	return updated, nil
 }
+
+// TriggerStatus is the result of a source trigger, as [SourceClient.GetTriggerStatus]
+// returns it. Status is "completed" once the run has finished; IncidentsCount is
+// the number of incidents the run raised.
+type TriggerStatus struct {
+	Status         string `json:"status"`
+	IncidentsCount int    `json:"incidentsCount"`
+}
+
+// TriggerStatusCompleted is the [TriggerStatus.Status] of a trigger run that has finished.
+const TriggerStatusCompleted = "completed"
+
+// GetTriggerStatus returns the status of the trigger run that was started with
+// the given userDefinedId (see [SourceClient.TriggerSource]).
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceID}/trigger?userDefinedId={userDefinedID}
+// and reads the "triggerStatus" field of the response. It returns nil and no
+// error while the server has no status for the run yet, so callers can poll it.
+// It returns an error, without sending a request, when userDefinedID is empty.
+func (c *SourceClient) GetTriggerStatus(ctx context.Context, workspaceID, sourceID, userDefinedID string) (*TriggerStatus, error) {
+	if userDefinedID == "" {
+		return nil, fmt.Errorf("user-defined ID cannot be empty")
+	}
+	path := fmt.Sprintf("%s/%s/trigger?%s", c.getSourcesURL(workspaceID), url.PathEscape(sourceID), url.Values{"userDefinedId": {userDefinedID}}.Encode())
+	var response struct {
+		TriggerStatus *TriggerStatus `json:"triggerStatus"`
+	}
+	if err := c.doRequest(ctx, "GET", path, nil, &response); err != nil {
+		return nil, fmt.Errorf("failed to get trigger status: %w", err)
+	}
+	return response.TriggerStatus, nil
+}
+
+// GetTableSchema returns the schema of a table in a source, as a map.
+// It sends GET /api/v1/ws/{workspaceID}/sources/{sourceID}/schema?table_name={tableName}.
+func (c *SourceClient) GetTableSchema(ctx context.Context, workspaceID, sourceID, tableName string) (map[string]interface{}, error) {
+	path := fmt.Sprintf("%s/%s/schema?%s", c.getSourcesURL(workspaceID), url.PathEscape(sourceID), url.Values{"table_name": {tableName}}.Encode())
+	var result map[string]interface{}
+	if err := c.doRequest(ctx, "GET", path, nil, &result); err != nil {
+		return nil, fmt.Errorf("failed to get table schema: %w", err)
+	}
+	return result, nil
+}
+
+// DeleteTable deletes a table from a source's profile.
+// It sends DELETE /api/v1/ws/{workspaceID}/sources/{sourceID}/profile/tables/{tableID}.
+func (c *SourceClient) DeleteTable(ctx context.Context, workspaceID, sourceID, tableID string) error {
+	path := fmt.Sprintf("%s/%s/profile/tables/%s", c.getSourcesURL(workspaceID), url.PathEscape(sourceID), url.PathEscape(tableID))
+	if err := c.doRequest(ctx, "DELETE", path, nil, nil); err != nil {
+		return fmt.Errorf("failed to delete table: %w", err)
+	}
+	return nil
+}

@@ -23,6 +23,20 @@ func TestMetricRoutes(t *testing.T) {
 
 	runRouteCases(t, []routeCase{
 		{
+			name:    "get table samples posts the metric",
+			replies: map[string]string{"POST " + base + "table-samples-preview": `{"rows":[{"id":1}]}`},
+			call: func(ctx context.Context, c *BaseClient) (any, error) {
+				return NewMetricClient(c).GetTableSamples(ctx, ws, payload)
+			},
+			want: []wantReq{{method: http.MethodPost, uri: base + "table-samples-preview", body: payloadJSON}},
+			check: func(t *testing.T, got any) {
+				t.Helper()
+				if rows, _ := got.(map[string]interface{})["rows"].([]interface{}); len(rows) != 1 {
+					t.Errorf("samples = %v, want one row", got)
+				}
+			},
+		},
+		{
 			name:    "list metrics decodes an array",
 			replies: map[string]string{"GET " + base: `[` + metric1 + `,` + metric2 + `]`},
 			call: func(ctx context.Context, c *BaseClient) (any, error) {
