@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest an improvement to the Lightup Go client library.
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What do you want to do?
+      description: Describe the task or problem you want the library to help with.
+    validations:
+      required: true
+  - type: input
+    id: api-reference
+    attributes:
+      label: Lightup API endpoint or lightctl command, if known
+      description: Add an endpoint or command that relates to your request.
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other options considered
+      description: Describe any alternatives you considered.
+    validations:
+      required: false

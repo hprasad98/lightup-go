@@ -1,0 +1,53 @@
+name: Bug report
+description: Report a problem with the Lightup Go client library.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not post security problems here. Use [private security reporting](https://github.com/hprasad98/lightup-go/security/advisories/new). For problems with the Lightup service itself, contact Lightup.
+  - type: input
+    id: library-version
+    attributes:
+      label: Library version
+      description: Which version of the library are you using?
+    validations:
+      required: true
+  - type: input
+    id: go-version-os
+    attributes:
+      label: Go version and operating system
+      description: Include your Go version and OS.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened and what did you expect?
+      description: Describe what happened and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal code to reproduce
+      description: Share the smallest code example that reproduces the problem.
+      render: go
+    validations:
+      required: true
+  - type: textarea
+    id: error-output
+    attributes:
+      label: Error output
+      description: Remove tokens, hostnames, workspace and source IDs, and customer names before posting.
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: sensitive-data
+    attributes:
+      label: Before submitting
+      options:
+        - label: I removed tokens, hostnames, workspace and source IDs, and customer names.
+          required: true
