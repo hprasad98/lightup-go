@@ -31,3 +31,4 @@ Records are public. Leave out personal details, employer or customer names, host
 | [0013](0013-security-baseline.md) | Security baseline: branch ruleset, private reporting, govulncheck, CodeQL | Accepted | 2026-12-17 |
 | [0014](0014-lightctl-endpoint-coverage.md) | Shape of the endpoints added from lightctl | Accepted | 2026-12-17 |
 | [0015](0015-required-security-checks.md) | govulncheck and CodeQL required to merge | Accepted | 2026-12-18 |
+| [0016](0016-provider-aligned-rules.md) | Same repository rules as the Terraform provider | Accepted | 2026-12-26 |
