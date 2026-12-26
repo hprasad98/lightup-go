@@ -24,7 +24,8 @@ block every change.
   - changes only through a pull request, with 0 required approvals;
   - the CI checks `Compile Check`, `Lint`, `Pre-commit hooks`,
     `Test (1.23)` and `Test (stable)` must pass; branches need not be up to date;
-  - repository admins may bypass it in an emergency.
+  - repository admins could bypass it in an emergency (removed by
+    [0016](0016-provider-aligned-rules.md)).
 - `SECURITY.md` asks for reports through GitHub private vulnerability
   reporting, which is turned on.
 - `.github/workflows/security.yml` runs govulncheck on pushes to `main`, on

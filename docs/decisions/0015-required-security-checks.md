@@ -21,5 +21,6 @@ The ruleset now also needs:
 ## Consequences
 
 - A new advisory in a dependency that the code calls blocks every merge until
-  it is fixed. Fix it first; an admin can bypass the ruleset in an emergency.
+  it is fixed. Fix it first. Since [0016](0016-provider-aligned-rules.md)
+  nobody can bypass the ruleset.
 - Renaming the `govulncheck` job means updating the ruleset too.
